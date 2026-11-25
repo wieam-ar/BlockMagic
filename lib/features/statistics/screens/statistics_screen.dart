@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:blockmagic/core/constants/assets.dart';
-import 'package:blockmagic/core/constants/colors.dart';
 import 'package:blockmagic/core/services/storage_service.dart';
-import 'package:blockmagic/core/widgets/asset_icon_button.dart';
-import 'package:blockmagic/core/widgets/game_background.dart';
-import 'package:blockmagic/core/widgets/neon_panel.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 
 class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({super.key});
@@ -19,67 +16,64 @@ class StatisticsScreen extends StatelessWidget {
     final linesCleared = storage.getLinesCleared();
 
     return Scaffold(
-      body: GameBackground(
-        imagePath: AppAssets.bg,
-        imageOpacity: 0.22,
+      body: ToonBackground(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             child: Column(
               children: [
-                Row(
+                const ToonHeader(title: 'STATISTICS'),
+                const SizedBox(height: 22),
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
                   children: [
-                    AssetIconButton(
-                      assetPath: AppAssets.btnBack,
-                      fallbackIcon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () => Navigator.pop(context),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'STATISTICS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1.1),
-                      ),
-                    ),
-                    const SizedBox(width: 44),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                NeonPanel(
-                  padding: const EdgeInsets.all(16),
-                  borderRadius: 24,
-                  borderColor: AppColors.goldenYellow.withValues(alpha: 0.3),
-                  child: Row(
-                    children: [
-                      Image.asset(AppAssets.trophy, width: 56, height: 56, fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Icon(Icons.emoji_events_rounded, color: AppColors.goldenYellow, size: 48)),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('BEST SCORE', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                            Text('$bestScore', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
-                            Text('Keep pushing your record!', style: TextStyle(color: AppColors.neonCyan.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600)),
-                          ],
+                    PopIn(
+                      delay: const Duration(milliseconds: 150),
+                      from: const Offset(0, 30),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 26),
+                        child: ToonPanel(
+                          padding: const EdgeInsets.fromLTRB(16, 34, 16, 16),
+                          radius: 26,
+                          child: Row(
+                            children: [
+                              Image.asset(AppAssets.trophy, width: 64, height: 64, fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const Icon(Icons.emoji_events_rounded, color: Toon.gold, size: 54)),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ToonCounter(value: bestScore, size: 40, stroke: Toon.orange),
+                                    const SizedBox(height: 2),
+                                    const Text('Keep pushing your record!',
+                                        style: TextStyle(color: Toon.ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
+                              ),
+                              Image.asset(AppAssets.badgeStar, width: 54, height: 54, fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const SizedBox()),
+                            ],
+                          ),
                         ),
                       ),
-                      Image.asset(AppAssets.badgeStar, width: 52, height: 52, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox()),
-                    ],
-                  ),
+                    ),
+                    const PopIn(child: ToonRibbon(text: 'BEST SCORE', width: 220, size: 22)),
+                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
                 Expanded(
                   child: GridView.count(
                     crossAxisCount: 2,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
-                    childAspectRatio: 0.95,
+                    childAspectRatio: .98,
                     children: [
-                      _statCard('Best Score', '$bestScore', AppAssets.trophy, AppColors.goldenYellow),
-                      _statCard('Total Games', '$totalGames', AppAssets.btnPlay, AppColors.electricBlue),
-                      _statCard('Blocks Placed', '$blocksPlaced', AppAssets.blocksCluster, AppColors.neonCyan),
-                      _statCard('Lines Cleared', '$linesCleared', AppAssets.star1, AppColors.green),
+                      _statCard(0, 'Best Score', bestScore, AppAssets.trophy, Icons.emoji_events_rounded, Toon.gold),
+                      _statCard(1, 'Total Games', totalGames, AppAssets.btnPlay, Icons.sports_esports_rounded, Toon.blue),
+                      _statCard(2, 'Blocks Placed', blocksPlaced, AppAssets.blocksCluster, Icons.apps_rounded, Toon.purple),
+                      _statCard(3, 'Lines Cleared', linesCleared, AppAssets.star1, Icons.view_week_rounded, Toon.green),
                     ],
                   ),
                 ),
@@ -91,29 +85,39 @@ class StatisticsScreen extends StatelessWidget {
     );
   }
 
-  Widget _statCard(String title, String value, String asset, Color color) {
-    return NeonPanel(
-      padding: const EdgeInsets.all(16),
-      borderRadius: 22,
-      borderColor: color.withValues(alpha: 0.35),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: 0.2)),
+  Widget _statCard(int i, String title, int value, String asset, IconData fallback, Color color) {
+    final edge = toonDarken(color, .2);
+    return PopIn(
+      delay: Duration(milliseconds: 350 + i * 120),
+      from: Offset(i.isEven ? -40 : 40, 30),
+      child: ToonPanel(
+        padding: const EdgeInsets.all(14),
+        radius: 24,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color.lerp(color, Colors.white, .35)!, color],
+                ),
+                border: Border.all(color: edge, width: 3),
+              ),
+              child: Image.asset(asset, fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Icon(fallback, color: Colors.white, size: 28)),
             ),
-            child: Image.asset(asset, width: 30, height: 30, fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Icon(Icons.analytics_rounded, color: color, size: 28)),
-          ),
-          const Spacer(),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text(title, style: TextStyle(color: Colors.white.withValues(alpha: 0.68), fontSize: 13, fontWeight: FontWeight.w600)),
-        ],
+            const Spacer(),
+            ToonCounter(value: value, size: 30, color: Colors.white, stroke: edge),
+            const SizedBox(height: 4),
+            Text(title, style: const TextStyle(color: Toon.ink, fontSize: 13.5, fontWeight: FontWeight.w900)),
+          ],
+        ),
       ),
     );
   }

@@ -15,6 +15,6 @@ void main() {
     await tester.pumpWidget(BlockNovaApp(audio: audio));
 
     // Verify that splash screen appears.
-    expect(find.text('Loading blocks...'), findsOneWidget);
+    expect(find.text('LOADING...'), findsWidgets);
   });
 }

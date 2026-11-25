@@ -3,15 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:blockmagic/core/constants/assets.dart';
-import 'package:blockmagic/core/constants/colors.dart';
 import 'package:blockmagic/core/services/audio_service.dart';
 import 'package:blockmagic/core/services/storage_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
-import 'package:blockmagic/core/widgets/asset_icon_button.dart';
 import 'package:blockmagic/core/widgets/block_cell.dart';
-import 'package:blockmagic/core/widgets/game_background.dart';
-import 'package:blockmagic/core/widgets/neon_panel.dart';
 import 'package:blockmagic/core/widgets/tap_scale.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/game/logic/game_controller.dart';
 import 'package:blockmagic/features/game/models/block_shape.dart';
 import 'package:blockmagic/features/game/screens/game_over_screen.dart';
@@ -188,8 +185,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Color _ghostColor(GameController controller) {
     final idx = _hoverShapeIndex;
-    if (idx == null) return AppColors.neonCyan;
-    return controller.availableShapes[idx]?.color ?? AppColors.neonCyan;
+    if (idx == null) return Toon.blue;
+    return controller.availableShapes[idx]?.color ?? Toon.blue;
   }
 
   void _updateHover(GameController ctrl, int idx, (int, int)? cell) {
@@ -282,7 +279,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       HapticsUtils.mediumImpact();
       _showFloat(
         res.combo > 1 ? '+${res.gained}\nCOMBO x${res.combo}' : '+${res.gained}',
-        res.combo > 1 ? AppColors.pink : AppColors.goldenYellow,
+        res.combo > 1 ? Toon.pink : Toon.gold,
         big: res.lines >= 2 || res.combo > 1,
       );
     } else if (res.gained > 0) {
@@ -325,106 +322,112 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          GameBackground(
-            imagePath: AppAssets.bg,
-            imageOpacity: 0.22,
-            gradientColors: [
-              AppColors.deepPurple.withValues(alpha: 0.88),
-              AppColors.deepPurple.withValues(alpha: 0.72),
-              const Color(0xFF090418).withValues(alpha: 0.95),
-            ],
-            child: SafeArea(
+      body: ToonBackground(
+        child: Stack(
+          children: [
+            SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
                 child: Column(
                   children: [
-                    _buildHud(context, gameController),
+                    PopIn(from: const Offset(0, -30), child: _buildHud(context, gameController)),
                     const SizedBox(height: 8),
                     _buildComboAndMode(gameController),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     Expanded(
                       child: Center(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: size.width > 500 ? 500 : size.width),
-                          child: _buildBoard(gameController, storage),
+                          child: PopIn(
+                            delay: const Duration(milliseconds: 150),
+                            child: _buildBoard(gameController, storage),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _buildBoosterBar(gameController, storage),
+                    PopIn(
+                      delay: const Duration(milliseconds: 300),
+                      from: const Offset(0, 40),
+                      child: _buildBoosterBar(gameController, storage),
+                    ),
                     const SizedBox(height: 10),
-                    _buildDock(gameController),
+                    PopIn(
+                      delay: const Duration(milliseconds: 420),
+                      from: const Offset(0, 60),
+                      child: _buildDock(gameController),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
-          if (gameController.gameOver && _gameOverShown) GameOverScreen(onRetry: _restart),
-        ],
+            if (gameController.gameOver && _gameOverShown) GameOverScreen(onRetry: _restart),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHud(BuildContext context, GameController controller) {
+    final coins = 1250 + controller.score ~/ 10;
     return Row(
       children: [
-        AssetIconButton(
-          assetPath: AppAssets.btnBack,
-          fallbackIcon: Icons.arrow_back_ios_new_rounded,
-          size: 44,
-          padding: 9,
+        ToonIconButton(
+          icon: Icons.arrow_back_ios_new_rounded,
           onTap: () => Navigator.pop(context),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Toon.cream, Toon.creamDeep],
+            ),
+            border: Border.all(color: Toon.creamBorder, width: 2.5),
+            boxShadow: [BoxShadow(color: Toon.outline.withValues(alpha: .35), offset: const Offset(0, 3), blurRadius: 4)],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(AppAssets.coins, width: 24, height: 24, fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(Icons.monetization_on_rounded, color: Toon.gold, size: 22)),
+              const SizedBox(width: 6),
+              TweenAnimationBuilder<int>(
+                tween: IntTween(begin: 0, end: coins),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => Text('$v',
+                    style: const TextStyle(color: Toon.ink, fontSize: 14, fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: Column(
             children: [
               Text(
                 widget.modeName.toUpperCase(),
-                style: TextStyle(
-                  color: AppColors.neonCyan.withValues(alpha: 0.85),
+                style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   letterSpacing: 1.4,
+                  shadows: [Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
                 ),
               ),
-              const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: 0, end: controller.score),
-                  duration: const Duration(milliseconds: 550),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, value, _) => Text(
-                    '$value',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      height: 1,
-                      shadows: [Shadow(color: AppColors.electricBlue, blurRadius: 16)],
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                'BEST ${controller.bestScore}',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.62),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                ),
+                child: ToonCounter(value: controller.score, size: 30, stroke: Toon.outline),
               ),
             ],
           ),
         ),
-        AssetIconButton(
-          assetPath: AppAssets.btnPause,
-          fallbackIcon: Icons.pause_rounded,
-          size: 44,
-          padding: 9,
+        ToonIconButton(
+          icon: Icons.pause_rounded,
+          color: Toon.orange,
           onTap: () => _showPauseDialog(context, controller),
         ),
       ],
@@ -439,7 +442,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _BoosterMode.none => null,
     };
     return SizedBox(
-      height: 34,
+      height: 40,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -451,9 +454,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             ),
             child: hasCombo
                 ? KeyedSubtree(
-                    key: ValueKey('combo-${controller.combo}'),
-                    child: _chip('COMBO x${controller.combo}!', AppColors.pink),
-                  )
+              key: ValueKey('combo-${controller.combo}'),
+              child: _chip('COMBO x${controller.combo}!', Toon.pink),
+            )
                 : const SizedBox.shrink(key: ValueKey('no-combo')),
           ),
           if (hasCombo && boosterText != null) const SizedBox(width: 8),
@@ -461,13 +464,18 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             Flexible(
               child: GestureDetector(
                 onTap: () => _setBoosterMode(_BoosterMode.none),
-                child: _chip(boosterText, AppColors.goldenYellow),
+                child: _chip(boosterText, Toon.orange),
               ),
             ),
           if (!hasCombo && boosterText == null)
             Text(
               'Place blocks to clear rows & columns',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 11, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                shadows: [Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
+              ),
             ),
         ],
       ),
@@ -475,18 +483,30 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   Widget _chip(String text, Color color) {
+    final edge = toonDarken(color, .22);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, .28)!, color],
+        ),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.7)),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.2), blurRadius: 10)],
+        border: Border.all(color: edge, width: 2.5),
+        boxShadow: [BoxShadow(color: edge.withValues(alpha: .6), offset: const Offset(0, 3))],
       ),
       child: Text(
         text,
+        maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.6,
+          shadows: [Shadow(color: Colors.black38, offset: Offset(0, 1.5))],
+        ),
       ),
     );
   }
@@ -509,15 +529,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         child: Stack(
           children: [
             Positioned.fill(
-              child: NeonPanel(
-                padding: const EdgeInsets.all(10),
-                borderRadius: 28,
-                borderColor: AppColors.electricBlue.withValues(alpha: 0.45),
-                color: AppColors.gridBackground.withValues(alpha: 0.96),
-                boxShadow: [
-                  BoxShadow(color: AppColors.electricBlue.withValues(alpha: 0.22), blurRadius: 24, spreadRadius: 1),
-                  BoxShadow(color: AppColors.pink.withValues(alpha: 0.08), blurRadius: 30),
-                ],
+              child: ToonPanel(
+                dark: true,
+                radius: 28,
+                padding: const EdgeInsets.all(8),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final n = controller.gridSize;
@@ -583,12 +598,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: AppColors.goldenYellow.withValues(alpha: 0.35 + 0.55 * _pulseCtrl.value),
+                          color: Toon.gold.withValues(alpha: 0.35 + 0.55 * _pulseCtrl.value),
                           width: 2.5,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.goldenYellow.withValues(alpha: 0.12 + 0.25 * _pulseCtrl.value),
+                            color: Toon.gold.withValues(alpha: 0.12 + 0.25 * _pulseCtrl.value),
                             blurRadius: 18,
                           ),
                         ],
@@ -692,20 +707,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   offset: Offset(0, -70 * Curves.easeOut.transform(t)),
                   child: Transform.scale(
                     scale: (0.5 + 0.5 * pop) * (_floatBig ? 1.25 : 1.0),
-                    child: Text(
-                      _floatText,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: _floatColor,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                        shadows: [
-                          Shadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 6, offset: const Offset(0, 2)),
-                          Shadow(color: _floatColor.withValues(alpha: 0.8), blurRadius: 18),
-                        ],
-                      ),
-                    ),
+                    child: StrokeText(_floatText, size: 36, color: _floatColor, strokeWidth: 9),
                   ),
                 ),
               );
@@ -758,11 +760,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   // ───────────────────────── boosters ─────────────────────────
 
   Widget _buildBoosterBar(GameController controller, StorageService storage) {
-    return NeonPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      borderRadius: 20,
-      borderColor: Colors.white.withValues(alpha: 0.1),
-      color: AppColors.cardDark.withValues(alpha: 0.72),
+    return ToonPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      radius: 22,
       child: Row(
         children: [
           Expanded(
@@ -845,19 +845,27 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     required VoidCallback onTap,
   }) {
     final disabled = count <= 0;
-    final color = active ? AppColors.goldenYellow : AppColors.neonCyan;
     return Opacity(
-      opacity: disabled ? 0.45 : 1,
+      opacity: disabled ? 0.5 : 1,
       child: TapScale(
         onTap: disabled ? null : onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: active ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.04),
-            border: Border.all(color: active ? color.withValues(alpha: 0.8) : Colors.white.withValues(alpha: 0.08)),
-            boxShadow: active ? [BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 12)] : null,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: active
+                  ? const [Color(0xFFFFEE8A), Toon.gold]
+                  : const [Colors.white, Color(0xFFFFEBC2)],
+            ),
+            border: Border.all(
+              color: active ? Toon.orange : Toon.creamBorder.withValues(alpha: 0.5),
+              width: 2.2,
+            ),
+            boxShadow: active ? [BoxShadow(color: Toon.gold.withValues(alpha: 0.7), blurRadius: 14)] : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -866,36 +874,41 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedScale(
-                    scale: active ? 1.15 : 1.0,
-                    duration: const Duration(milliseconds: 220),
+                    scale: active ? 1.18 : 1.0,
+                    duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutBack,
                     child: Image.asset(asset, width: 30, height: 30, fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(Icons.auto_awesome, color: color, size: 24)),
+                        errorBuilder: (_, _, _) => const Icon(Icons.auto_awesome, color: Toon.orange, size: 24)),
                   ),
                   Positioned(
-                    right: -8,
-                    top: -6,
+                    right: -10,
+                    top: -7,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: AppColors.brightOrange,
+                        color: Toon.red,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white24),
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+                        duration: const Duration(milliseconds: 280),
+                        transitionBuilder: (child, anim) => ScaleTransition(
+                          scale: CurvedAnimation(parent: anim, curve: Curves.elasticOut),
+                          child: child,
+                        ),
                         child: Text('$count',
                             key: ValueKey(count),
-                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 10, fontWeight: FontWeight.w700)),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Toon.ink, fontSize: 10, fontWeight: FontWeight.w900)),
             ],
           ),
         ),
@@ -907,12 +920,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _buildDock(GameController controller) {
     return SizedBox(
-      height: 128,
-      child: NeonPanel(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        borderRadius: 24,
-        borderColor: AppColors.neonCyan.withValues(alpha: 0.2),
-        color: AppColors.cardDark.withValues(alpha: 0.72),
+      height: 136,
+      child: ToonPanel(
+        dark: true,
+        radius: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: List.generate(3, (index) {
             final shape = controller.availableShapes[index];
@@ -920,7 +932,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 380),
+                  duration: const Duration(milliseconds: 420),
                   switchInCurve: Curves.easeOutBack,
                   switchOutCurve: Curves.easeIn,
                   transitionBuilder: (child, anim) => ScaleTransition(
@@ -929,14 +941,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   ),
                   child: shape == null
                       ? Container(
-                          key: ValueKey('empty-$index'),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.03),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-                          ),
-                        )
-                      : Center(key: ValueKey(shape.id), child: _buildDraggable(index, shape)),
+                    key: ValueKey('empty-$index'),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+                    ),
+                  )
+                      : Center(
+                    key: ValueKey(shape.id),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: _buildDraggable(index, shape)),
+                  ),
                 ),
               ),
             );
@@ -1016,7 +1031,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.02),
+        color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1046,13 +1061,16 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Pause',
-      barrierColor: Colors.black54,
-      transitionDuration: const Duration(milliseconds: 280),
+      barrierColor: Toon.outline.withValues(alpha: 0.65),
+      transitionDuration: const Duration(milliseconds: 360),
       transitionBuilder: (ctx, anim, _, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
         return FadeTransition(
-          opacity: anim,
-          child: ScaleTransition(scale: Tween<double>(begin: 0.85, end: 1.0).animate(curved), child: child),
+          opacity: CurvedAnimation(parent: anim, curve: const Interval(0, .6)),
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0, .12), end: Offset.zero).animate(curved),
+            child: ScaleTransition(scale: Tween<double>(begin: 0.7, end: 1.0).animate(curved), child: child),
+          ),
         );
       },
       pageBuilder: (ctx, _, _) => Center(
@@ -1062,56 +1080,63 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             constraints: const BoxConstraints(maxWidth: 340),
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: NeonPanel(
-                padding: const EdgeInsets.all(20),
-                borderRadius: 28,
-                borderColor: AppColors.neonCyan.withValues(alpha: 0.35),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(AppAssets.btnPause, width: 56, height: 56,
-                        errorBuilder: (_, _, _) => const Icon(Icons.pause_circle_filled_rounded, color: AppColors.neonCyan, size: 56)),
-                    const SizedBox(height: 12),
-                    const Text('GAME PAUSED', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                    const SizedBox(height: 18),
-                    _dialogButton('Resume', AppAssets.btnPlay, [AppColors.electricBlue, const Color(0xFF0D66D0)], () => Navigator.pop(ctx)),
-                    const SizedBox(height: 10),
-                    _dialogButton('Restart', AppAssets.btnRestart, [AppColors.brightOrange, const Color(0xFFD45500)], () {
-                      Navigator.pop(ctx);
-                      _restart();
-                    }),
-                    const SizedBox(height: 10),
-                    _dialogButton('Home', AppAssets.btnHome, [AppColors.pink, const Color(0xFFB32588)], () {
-                      Navigator.pop(ctx);
-                      Navigator.pop(context);
-                    }),
-                  ],
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ToonPanel(
+                    radius: 30,
+                    padding: const EdgeInsets.fromLTRB(20, 46, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PopIn(
+                          delay: const Duration(milliseconds: 120),
+                          child: ToonButton(
+                            label: 'RESUME',
+                            icon: Icons.play_arrow_rounded,
+                            pulse: true,
+                            onTap: () => Navigator.pop(ctx),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PopIn(
+                          delay: const Duration(milliseconds: 220),
+                          child: ToonButton(
+                            label: 'RESTART',
+                            icon: Icons.refresh_rounded,
+                            colors: const [Color(0xFFFFC14D), Toon.orange],
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _restart();
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PopIn(
+                          delay: const Duration(milliseconds: 320),
+                          child: ToonButton(
+                            label: 'HOME',
+                            icon: Icons.home_rounded,
+                            colors: const [Color(0xFF5CC8FF), Toon.blue],
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              Navigator.pop(context);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: -32,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: ToonRibbon(text: 'PAUSED', width: 220, size: 26)),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dialogButton(String label, String asset, List<Color> colors, VoidCallback onTap) {
-    return TapScale(
-      onTap: onTap,
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: colors),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: colors.first.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(asset, width: 24, height: 24, errorBuilder: (_, _, _) => const SizedBox()),
-            const SizedBox(width: 10),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-          ],
         ),
       ),
     );
