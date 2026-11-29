@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:blockmagic/core/constants/colors.dart';
 import 'package:blockmagic/core/widgets/tap_scale.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 
 class AssetIconButton extends StatelessWidget {
   final String assetPath;
@@ -24,7 +24,7 @@ class AssetIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glow = glowColor ?? AppColors.neonCyan;
+    final glow = glowColor ?? Toon.nebulaCyan;
     return TapScale(
       onTap: onTap,
       pressedScale: 0.88,
@@ -34,11 +34,9 @@ class AssetIconButton extends StatelessWidget {
         padding: EdgeInsets.all(padding),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.cardDark.withValues(alpha: 0.65),
-          border: Border.all(color: glow.withValues(alpha: 0.35)),
-          boxShadow: [
-            BoxShadow(color: glow.withValues(alpha: 0.18), blurRadius: 12),
-          ],
+          color: Toon.space1.withValues(alpha: 0.75),
+          border: Border.all(color: glow.withValues(alpha: 0.55), width: 1.5),
+          boxShadow: [BoxShadow(color: glow.withValues(alpha: 0.35), blurRadius: 14)],
         ),
         child: Image.asset(
           assetPath,

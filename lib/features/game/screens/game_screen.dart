@@ -32,7 +32,7 @@ class _Particle {
   final Color color;
 }
 
-/// Confetti-like burst drawn over the board when cells are cleared.
+/// Stardust burst drawn over the board when cells are cleared.
 class _BurstPainter extends CustomPainter {
   _BurstPainter({
     required this.progress,
@@ -58,8 +58,15 @@ class _BurstPainter extends CustomPainter {
       final cy = p.row * pitch + cell / 2;
       final dx = math.cos(p.angle) * p.speed * ease;
       final dy = math.sin(p.angle) * p.speed * ease + 46 * t * t;
-      paint.color = p.color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
-      canvas.drawCircle(Offset(cx + dx, cy + dy), p.size * (1 - t * 0.7), paint);
+      final pos = Offset(cx + dx, cy + dy);
+      final alpha = (1 - t).clamp(0.0, 1.0);
+      final r = p.size * (1 - t * 0.7);
+      paint.color = p.color.withValues(alpha: alpha * .35);
+      canvas.drawCircle(pos, r * 2.2, paint);
+      paint.color = Colors.white.withValues(alpha: alpha);
+      canvas.drawCircle(pos, r * .6, paint);
+      paint.color = p.color.withValues(alpha: alpha);
+      canvas.drawCircle(pos, r, paint);
     }
   }
 
@@ -145,7 +152,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _clearHover() {
-    if (_hoverRow != null || _hoverCol != null || _hoverShapeIndex != null || _previewRows.isNotEmpty || _previewCols.isNotEmpty) {
+    if (_hoverRow != null ||
+        _hoverCol != null ||
+        _hoverShapeIndex != null ||
+        _previewRows.isNotEmpty ||
+        _previewCols.isNotEmpty) {
       setState(() {
         _hoverRow = null;
         _hoverCol = null;
@@ -386,21 +397,24 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               end: Alignment.bottomCenter,
               colors: [Toon.cream, Toon.creamDeep],
             ),
-            border: Border.all(color: Toon.creamBorder, width: 2.5),
-            boxShadow: [BoxShadow(color: Toon.outline.withValues(alpha: .35), offset: const Offset(0, 3), blurRadius: 4)],
+            border: Border.all(color: Toon.creamBorder, width: 2),
+            boxShadow: [BoxShadow(color: Toon.nebulaViolet.withValues(alpha: .45), blurRadius: 12)],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(AppAssets.coins, width: 24, height: 24, fit: BoxFit.contain,
+              Image.asset(AppAssets.coins,
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const Icon(Icons.monetization_on_rounded, color: Toon.gold, size: 22)),
               const SizedBox(width: 6),
               TweenAnimationBuilder<int>(
                 tween: IntTween(begin: 0, end: coins),
                 duration: const Duration(milliseconds: 600),
                 curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text('$v',
-                    style: const TextStyle(color: Toon.ink, fontSize: 14, fontWeight: FontWeight.w900)),
+                builder: (_, v, _) =>
+                    Text('$v', style: const TextStyle(color: Toon.ink, fontSize: 14, fontWeight: FontWeight.w900)),
               ),
             ],
           ),
@@ -411,11 +425,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               Text(
                 widget.modeName.toUpperCase(),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Toon.ink,
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.4,
-                  shadows: [Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
+                  shadows: [Shadow(color: Toon.nebulaViolet, blurRadius: 8), Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
                 ),
               ),
               FittedBox(
@@ -468,10 +482,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
           if (!hasCombo && boosterText == null)
-            Text(
+            const Text(
               'Place blocks to clear rows & columns',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: Toon.ink,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 shadows: [Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
@@ -494,7 +508,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         ),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: edge, width: 2.5),
-        boxShadow: [BoxShadow(color: edge.withValues(alpha: .6), offset: const Offset(0, 3))],
+        boxShadow: [BoxShadow(color: color.withValues(alpha: .6), blurRadius: 14)],
       ),
       child: Text(
         text,
@@ -655,7 +669,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                           DecoratedBox(
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.85 * flash),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(_cellSize * .28),
                             ),
                           ),
                       ],
@@ -719,41 +733,65 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _handleBoardTap(GameController controller, StorageService storage, Offset global) async {
-    if (_boosterMode == _BoosterMode.none) return;
     final cellPos = _cellAt(global, controller.gridSize);
     if (cellPos == null) return;
     final (r, c) = cellPos;
     final n = controller.gridSize;
 
-    if (_boosterMode == _BoosterMode.hammer) {
-      final removed = controller.useHammer(r, c);
-      if (removed.isEmpty) {
-        _audio.play(Sfx.invalid);
-        return;
+    if (_boosterMode != _BoosterMode.none) {
+      if (_boosterMode == _BoosterMode.hammer) {
+        final removed = controller.useHammer(r, c);
+        if (removed.isEmpty) {
+          _audio.play(Sfx.invalid);
+          return;
+        }
+        _startClearFx(removed, n);
+        _audio.play(Sfx.booster);
+        HapticsUtils.mediumImpact();
+        await storage.setHammerCount((storage.getHammerCount() - 1).clamp(0, 999));
+        if (mounted) {
+          _setBoosterMode(_BoosterMode.none);
+          _afterAction(controller);
+        }
+      } else if (_boosterMode == _BoosterMode.bomb) {
+        final removed = controller.useBomb(r, c);
+        if (removed.isEmpty) {
+          _audio.play(Sfx.invalid);
+          return;
+        }
+        _startClearFx(removed, n);
+        _shake();
+        _audio.play(Sfx.booster, rate: 0.85);
+        HapticsUtils.heavyImpact();
+        await storage.setBombCount((storage.getBombCount() - 1).clamp(0, 999));
+        if (mounted) {
+          _setBoosterMode(_BoosterMode.none);
+          _afterAction(controller);
+        }
       }
-      _startClearFx(removed, n);
-      _audio.play(Sfx.booster);
-      HapticsUtils.mediumImpact();
-      await storage.setHammerCount((storage.getHammerCount() - 1).clamp(0, 999));
-      if (mounted) {
-        _setBoosterMode(_BoosterMode.none);
-        _afterAction(controller);
-      }
-    } else if (_boosterMode == _BoosterMode.bomb) {
-      final removed = controller.useBomb(r, c);
-      if (removed.isEmpty) {
-        _audio.play(Sfx.invalid);
-        return;
-      }
-      _startClearFx(removed, n);
-      _shake();
-      _audio.play(Sfx.booster, rate: 0.85);
+      return;
+    }
+
+    if (controller.selectedShapeIndex == null) {
+      _audio.play(Sfx.invalid);
+      HapticsUtils.lightImpact();
+      _showFloat('Select a piece first', Toon.red);
+      return;
+    }
+
+    final shape = controller.availableShapes[controller.selectedShapeIndex!];
+    if (shape == null) return;
+
+    if (!controller.canPlaceShape(shape, r, c)) {
+      _audio.play(Sfx.invalid);
       HapticsUtils.heavyImpact();
-      await storage.setBombCount((storage.getBombCount() - 1).clamp(0, 999));
-      if (mounted) {
-        _setBoosterMode(_BoosterMode.none);
-        _afterAction(controller);
-      }
+      _showFloat("Can't place it there", Toon.red);
+      return;
+    }
+
+    final res = controller.placeSelectedShape(r, c);
+    if (res.placed) {
+      _playMoveFx(controller, res);
     }
   }
 
@@ -859,11 +897,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               end: Alignment.bottomCenter,
               colors: active
                   ? const [Color(0xFFFFEE8A), Toon.gold]
-                  : const [Colors.white, Color(0xFFFFEBC2)],
+                  : const [Color(0xFF4A3BC0), Color(0xFF241A82)],
             ),
             border: Border.all(
-              color: active ? Toon.orange : Toon.creamBorder.withValues(alpha: 0.5),
-              width: 2.2,
+              color: active ? Toon.orange : Toon.creamBorder.withValues(alpha: 0.55),
+              width: 2,
             ),
             boxShadow: active ? [BoxShadow(color: Toon.gold.withValues(alpha: 0.7), blurRadius: 14)] : null,
           ),
@@ -877,8 +915,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     scale: active ? 1.18 : 1.0,
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutBack,
-                    child: Image.asset(asset, width: 30, height: 30, fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(Icons.auto_awesome, color: Toon.orange, size: 24)),
+                    child: Image.asset(asset,
+                        width: 30,
+                        height: 30,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(Icons.auto_awesome, color: Toon.gold, size: 24)),
                   ),
                   Positioned(
                     right: -10,
@@ -886,7 +927,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: Toon.red,
+                        color: Toon.pink,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: Colors.white, width: 1.5),
                       ),
@@ -908,7 +949,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Toon.ink, fontSize: 10, fontWeight: FontWeight.w900)),
+                  style: TextStyle(
+                    color: active ? const Color(0xFF3A2400) : Toon.ink,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  )),
             ],
           ),
         ),
@@ -928,29 +973,52 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         child: Row(
           children: List.generate(3, (index) {
             final shape = controller.availableShapes[index];
+            final isSelected = controller.selectedShapeIndex == index;
             return Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 420),
-                  switchInCurve: Curves.easeOutBack,
-                  switchOutCurve: Curves.easeIn,
-                  transitionBuilder: (child, anim) => ScaleTransition(
-                    scale: anim,
-                    child: FadeTransition(opacity: anim, child: child),
-                  ),
-                  child: shape == null
-                      ? Container(
-                    key: ValueKey('empty-$index'),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isSelected ? Toon.nebulaCyan : Colors.transparent,
+                      width: isSelected ? 3.0 : 0,
                     ),
-                  )
-                      : Center(
-                    key: ValueKey(shape.id),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: _buildDraggable(index, shape)),
+                    boxShadow: isSelected
+                        ? [BoxShadow(color: Toon.nebulaCyan.withValues(alpha: 0.7), blurRadius: 14)]
+                        : null,
+                  ),
+                  child: GestureDetector(
+                    onTap: shape == null
+                        ? null
+                        : () {
+                      controller.selectShape(index);
+                      _audio.play(Sfx.pick);
+                      HapticsUtils.lightImpact();
+                    },
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 420),
+                      switchInCurve: Curves.easeOutBack,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, anim) => ScaleTransition(
+                        scale: anim,
+                        child: FadeTransition(opacity: anim, child: child),
+                      ),
+                      child: shape == null
+                          ? Container(
+                        key: ValueKey('empty-$index'),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+                        ),
+                      )
+                          : Center(
+                        key: ValueKey(shape.id),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: _buildDraggable(index, shape)),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1061,7 +1129,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Pause',
-      barrierColor: Toon.outline.withValues(alpha: 0.65),
+      barrierColor: Toon.space0.withValues(alpha: 0.75),
       transitionDuration: const Duration(milliseconds: 360),
       transitionBuilder: (ctx, anim, _, child) {
         final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
@@ -1127,7 +1195,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       ],
                     ),
                   ),
-                  Positioned(
+                  const Positioned(
                     top: -32,
                     left: 0,
                     right: 0,

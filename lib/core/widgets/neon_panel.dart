@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:blockmagic/core/constants/colors.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 
+/// Glowing glass card with a soft violet rim.
 class NeonPanel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -23,26 +24,18 @@ class NeonPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = borderColor ?? AppColors.neonCyan.withValues(alpha: 0.25);
+    final border = borderColor ?? Toon.creamBorder.withValues(alpha: .35);
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: gradient == null ? (color ?? AppColors.cardDark.withValues(alpha: 0.88)) : null,
+        color: gradient == null ? (color ?? const Color(0xE60F0A45)) : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: border, width: 1.2),
+        border: Border.all(color: border, width: 1.4),
         boxShadow: boxShadow ??
             [
-              BoxShadow(
-                color: AppColors.electricBlue.withValues(alpha: 0.12),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
+              BoxShadow(color: Toon.nebulaViolet.withValues(alpha: .25), blurRadius: 20, offset: const Offset(0, 6)),
+              BoxShadow(color: Colors.black.withValues(alpha: .3), blurRadius: 10, offset: const Offset(0, 4)),
             ],
       ),
       child: child,

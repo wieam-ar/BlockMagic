@@ -9,12 +9,14 @@ class GameStateSnapshot {
   final List<BlockShape?> availableShapes;
   final int score;
   final int combo;
+  final int? selectedShapeIndex;
 
   GameStateSnapshot({
     required this.board,
     required this.availableShapes,
     required this.score,
     required this.combo,
+    required this.selectedShapeIndex,
   });
 }
 
@@ -49,7 +51,7 @@ class PlaceResult {
 
 class GameController extends ChangeNotifier {
   final StorageService _storageService;
-  final int gridSize; // e.g. 8 or 10
+  final int gridSize; // 6x6 grid by default
 
   // 0 means empty, otherwise stores color value
   late List<List<int>> board;
@@ -59,12 +61,12 @@ class GameController extends ChangeNotifier {
   int combo = 0;
   bool gameOver = false;
   bool isPaused = false;
+  int? selectedShapeIndex;
 
   // Undo stack
   final List<GameStateSnapshot> _undoStack = [];
 
-  GameController({required StorageService storageService, this.gridSize = 8})
-      : _storageService = storageService {
+  GameController({required this._storageService, this.gridSize = 6}) {
     bestScore = _storageService.getBestScore();
     initGame();
   }
@@ -75,8 +77,21 @@ class GameController extends ChangeNotifier {
     combo = 0;
     gameOver = false;
     isPaused = false;
+    selectedShapeIndex = null;
     _undoStack.clear();
     _generateNewShapes();
+    notifyListeners();
+  }
+
+  void selectShape(int? index) {
+    if (gameOver) return;
+    if (selectedShapeIndex == index) {
+      selectedShapeIndex = null;
+    } else if (index != null && index >= 0 && index < availableShapes.length && availableShapes[index] != null) {
+      selectedShapeIndex = index;
+    } else {
+      selectedShapeIndex = null;
+    }
     notifyListeners();
   }
 
@@ -93,6 +108,7 @@ class GameController extends ChangeNotifier {
         name: shape.name,
       );
     }
+    selectedShapeIndex = null;
     _checkGameOverCondition();
   }
 
@@ -163,16 +179,22 @@ class GameController extends ChangeNotifier {
     }
 
     final placedBlocks = shape.blockCount;
-    var gained = placedBlocks * 10;
+    // Scoring rules: +1 point per placed block, +5 points per completed row, +5 points per completed column
+    var gained = placedBlocks * 1;
     _storageService.addBlocksPlaced(placedBlocks);
 
     availableShapes[shapeIndex] = null;
+    selectedShapeIndex = null;
 
     final cleared = _checkAndClearLines();
-    if (cleared.lines > 0) {
+    final completedRows = cleared.completedRows;
+    final completedCols = cleared.completedCols;
+    final totalLines = completedRows + completedCols;
+
+    if (totalLines > 0) {
       combo++;
-      gained += cleared.lines * 100 * combo;
-      _storageService.addLinesCleared(cleared.lines);
+      gained += (completedRows * 5) + (completedCols * 5);
+      _storageService.addLinesCleared(totalLines);
     } else {
       combo = 0;
     }
@@ -194,13 +216,19 @@ class GameController extends ChangeNotifier {
       placed: true,
       placedCells: placedCells,
       clearedCells: cleared.cells,
-      lines: cleared.lines,
+      lines: totalLines,
       gained: gained,
       combo: combo,
     );
   }
 
-  ({List<CellRef> cells, int lines}) _checkAndClearLines() {
+  /// Places currently selected shape at targetRow, targetCol
+  PlaceResult placeSelectedShape(int targetRow, int targetCol) {
+    if (selectedShapeIndex == null) return PlaceResult.none;
+    return placeShape(selectedShapeIndex!, targetRow, targetCol);
+  }
+
+  ({List<CellRef> cells, int lines, int completedRows, int completedCols}) _checkAndClearLines() {
     final rowsToClear = <int>[];
     final colsToClear = <int>[];
 
@@ -238,7 +266,12 @@ class GameController extends ChangeNotifier {
       board[cell.row][cell.col] = 0;
     }
 
-    return (cells: cells, lines: rowsToClear.length + colsToClear.length);
+    return (
+      cells: cells,
+      lines: rowsToClear.length + colsToClear.length,
+      completedRows: rowsToClear.length,
+      completedCols: colsToClear.length,
+    );
   }
 
   void _checkGameOverCondition() {
@@ -269,6 +302,7 @@ class GameController extends ChangeNotifier {
       availableShapes: List<BlockShape?>.from(availableShapes),
       score: score,
       combo: combo,
+      selectedShapeIndex: selectedShapeIndex,
     ));
     if (_undoStack.length > 5) {
       _undoStack.removeAt(0);
@@ -283,6 +317,7 @@ class GameController extends ChangeNotifier {
     availableShapes = snapshot.availableShapes;
     score = snapshot.score;
     combo = snapshot.combo;
+    selectedShapeIndex = snapshot.selectedShapeIndex;
     gameOver = false;
     notifyListeners();
     return true;

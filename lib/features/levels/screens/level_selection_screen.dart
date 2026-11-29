@@ -90,7 +90,7 @@ class LevelSelectionScreen extends StatelessWidget {
                             context,
                             toonRoute(
                               ChangeNotifierProvider(
-                                create: (_) => GameController(storageService: storage, gridSize: 8),
+                                create: (_) => GameController(storageService: storage, gridSize: 6),
                                 child: GameScreen(modeName: 'Level $n'),
                               ),
                             ),

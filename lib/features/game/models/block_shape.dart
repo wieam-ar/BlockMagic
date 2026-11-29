@@ -27,59 +27,31 @@ class BlockShape {
     return count;
   }
 
-  // Library of standard block shapes
+  // The 5 required block shapes with exact orientations
   static List<BlockShape> get standardShapes {
     return [
-      // 1x1 Single
+      // 1. Single block (1x1)
       BlockShape(
         id: 'single_1x1',
         matrix: [[1]],
         color: AppColors.electricBlue,
         name: 'Single',
       ),
-      // Domino 1x2 horizontal
+      // 2. Horizontal duo (1x2)
       BlockShape(
         id: 'domino_1x2',
         matrix: [[1, 1]],
         color: AppColors.neonCyan,
-        name: 'Domino H',
+        name: 'Horizontal Duo',
       ),
-      // Domino 2x1 vertical
+      // 3. Vertical duo (2x1)
       BlockShape(
         id: 'domino_2x1',
         matrix: [[1], [1]],
         color: AppColors.neonCyan,
-        name: 'Domino V',
+        name: 'Vertical Duo',
       ),
-      // Line 3 horizontal
-      BlockShape(
-        id: 'line_3h',
-        matrix: [[1, 1, 1]],
-        color: AppColors.brightOrange,
-        name: 'Line 3H',
-      ),
-      // Line 3 vertical
-      BlockShape(
-        id: 'line_3v',
-        matrix: [[1], [1], [1]],
-        color: AppColors.brightOrange,
-        name: 'Line 3V',
-      ),
-      // Line 4 horizontal
-      BlockShape(
-        id: 'line_4h',
-        matrix: [[1, 1, 1, 1]],
-        color: AppColors.goldenYellow,
-        name: 'Line 4H',
-      ),
-      // Line 4 vertical
-      BlockShape(
-        id: 'line_4v',
-        matrix: [[1], [1], [1], [1]],
-        color: AppColors.goldenYellow,
-        name: 'Line 4V',
-      ),
-      // Square 2x2
+      // 4. Square 2x2
       BlockShape(
         id: 'square_2x2',
         matrix: [
@@ -89,56 +61,15 @@ class BlockShape {
         color: AppColors.green,
         name: 'Square 2x2',
       ),
-      // Corner 3 (L small)
+      // 5. L-shaped piece
       BlockShape(
-        id: 'corner_3_1',
+        id: 'l_shape_3',
         matrix: [
           [1, 0],
           [1, 1],
         ],
         color: AppColors.pink,
-        name: 'Corner 3',
-      ),
-      // Corner 3 rotated
-      BlockShape(
-        id: 'corner_3_2',
-        matrix: [
-          [1, 1],
-          [0, 1],
-        ],
-        color: AppColors.pink,
-        name: 'Corner 3 R',
-      ),
-      // L shape 4
-      BlockShape(
-        id: 'l_shape_4',
-        matrix: [
-          [1, 0],
-          [1, 0],
-          [1, 1],
-        ],
-        color: AppColors.electricBlue,
-        name: 'L-Shape',
-      ),
-      // T shape
-      BlockShape(
-        id: 't_shape',
-        matrix: [
-          [1, 1, 1],
-          [0, 1, 0],
-        ],
-        color: AppColors.goldenYellow,
-        name: 'T-Shape',
-      ),
-      // Z shape
-      BlockShape(
-        id: 'z_shape',
-        matrix: [
-          [1, 1, 0],
-          [0, 1, 1],
-        ],
-        color: AppColors.brightOrange,
-        name: 'Z-Shape',
+        name: 'L-Shaped',
       ),
     ];
   }

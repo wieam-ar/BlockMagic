@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:blockmagic/core/constants/colors.dart';
 import 'package:blockmagic/core/widgets/tap_scale.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 
 class PrimaryGameButton extends StatelessWidget {
   final String label;
@@ -28,36 +28,29 @@ class PrimaryGameButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = gradientColors ??
-        [AppColors.electricBlue, const Color(0xFF0D66D0)];
+    final colors = gradientColors ?? const [Color(0xFF8A6BFF), Color(0xFF4A2FD8)];
     return TapScale(
       onTap: onTap,
       child: Container(
         height: height,
         decoration: BoxDecoration(
           gradient: outlined ? null : LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-          color: outlined ? AppColors.cardDark.withValues(alpha: 0.55) : null,
+          color: outlined ? Toon.space1.withValues(alpha: .6) : null,
           borderRadius: BorderRadius.circular(borderRadius),
           border: Border.all(
-            color: outlined ? Colors.white24 : Colors.white.withValues(alpha: 0.18),
-            width: 1.2,
+            color: outlined ? Toon.creamBorder.withValues(alpha: .45) : Colors.white.withValues(alpha: .3),
+            width: 1.4,
           ),
           boxShadow: outlined
               ? null
-              : [
-                  BoxShadow(
-                    color: colors.first.withValues(alpha: 0.45),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+              : [BoxShadow(color: colors.last.withValues(alpha: .55), blurRadius: 18, offset: const Offset(0, 6))],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (assetIcon != null) ...[
-              Image.asset(assetIcon!, width: 22, height: 22, fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              Image.asset(assetIcon!,
+                  width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
               const SizedBox(width: 8),
             ] else if (icon != null) ...[
               Icon(icon, color: textColor, size: 22),
