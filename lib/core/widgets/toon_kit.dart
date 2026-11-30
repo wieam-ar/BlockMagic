@@ -4,46 +4,61 @@ import 'package:provider/provider.dart';
 import 'package:blockmagic/core/services/audio_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
 
-/// Cosmic fantasy palette.
+/// JELLY POP design language.
 ///
-/// The legacy names (skyTop, cream, ink, ...) are kept on purpose so every
-/// existing screen keeps compiling. Their values now map to the cosmic theme:
-///  - `ink`   -> primary text colour on panels (light starlight)
-///  - `cream` / `creamDeep` -> panel gradient (deep violet)
-///  - `creamBorder` -> panel accent border
+/// Identity: candy-purple world, soft jelly shapes, chunky dark-grape outlines
+/// and a hard "sticker lip" under every surface so things look squishy and
+/// pressable. Text is bubbly sticker lettering (thick outline + 3D drop).
+/// Signature motifs: polka spots, gloss pills, rising bubbles, 4-point
+/// sparkles, light gingham.
+///
+/// Every legacy token / widget name is kept, so existing screens compile
+/// unchanged and simply inherit the new look.
 class Toon {
-  // Deep space
-  static const space0 = Color(0xFF04031A);
-  static const space1 = Color(0xFF0B0838);
-  static const space2 = Color(0xFF1A0F5C);
+  /// Put a rounded display font here for the full effect, e.g. 'Fredoka',
+  /// 'Baloo 2' or 'Lilita One' (add it with google_fonts or as an asset).
+  static const String? fontFamily = null;
 
-  // Nebula accents
-  static const nebulaViolet = Color(0xFF7B3CFF);
-  static const nebulaMagenta = Color(0xFFD23CFF);
-  static const nebulaCyan = Color(0xFF2FD8FF);
+  // Candy night (kept under the old names)
+  static const space0 = Color(0xFF2B1680);
+  static const space1 = Color(0xFF3D25AE);
+  static const space2 = Color(0xFF6A4BFF);
+
+  // Accents
+  static const nebulaViolet = Color(0xFF8B5CFF);
+  static const nebulaMagenta = Color(0xFFFF5CCF);
+  static const nebulaCyan = Color(0xFF38D9FF);
 
   // Legacy-named tokens
-  static const skyTop = space2;
-  static const skyMid = space1;
-  static const skyBottom = space0;
-  static const outline = Color(0xFF0A0630);
-  static const cream = Color(0xFF3A2A9A);
-  static const creamDeep = Color(0xFF1E1470);
-  static const creamBorder = Color(0xFF9D86FF);
-  static const ink = Color(0xFFEDE7FF);
-  static const red = Color(0xFFFF4D7A);
-  static const redDark = Color(0xFF8E1650);
-  static const gold = Color(0xFFFFD166);
-  static const orange = Color(0xFFFF9248);
-  static const green = Color(0xFF3DF2B0);
-  static const blue = Color(0xFF4DB8FF);
-  static const purple = Color(0xFFA66BFF);
-  static const pink = Color(0xFFFF5FC8);
+  static const skyTop = Color(0xFF9B7BFF);
+  static const skyMid = Color(0xFF6A47F0);
+  static const skyBottom = Color(0xFF3F25B0);
+  static const outline = Color(0xFF241060); // chunky grape outline
+  static const cream = Color(0xFF5B3FD6);
+  static const creamDeep = Color(0xFF3B24A0);
+  static const creamBorder = Color(0xFFDCD0FF);
+  static const ink = Color(0xFFF6F2FF);
+  static const red = Color(0xFFFF5C8A);
+  static const redDark = Color(0xFF9A1F55);
+  static const gold = Color(0xFFFFD84D);
+  static const orange = Color(0xFFFF9A2E);
+  static const green = Color(0xFF4BE08A);
+  static const blue = Color(0xFF3FC1FF);
+  static const purple = Color(0xFFB07BFF);
+  static const pink = Color(0xFFFF6FD0);
+
+  /// Candy spectrum used for underlines and confetti.
+  static const prism = [nebulaCyan, Color(0xFF8B7BFF), nebulaMagenta, gold];
 }
 
 Color toonDarken(Color c, [double amt = .2]) {
   final h = HSLColor.fromColor(c);
   return h.withLightness((h.lightness - amt).clamp(0.0, 1.0)).toColor();
+}
+
+Color toonLighten(Color c, [double amt = .2]) {
+  final h = HSLColor.fromColor(c);
+  return h.withLightness((h.lightness + amt).clamp(0.0, 1.0)).toColor();
 }
 
 /// Click sound + light haptic for every button.
@@ -54,17 +69,17 @@ void toonFeedback(BuildContext context) {
   HapticsUtils.lightImpact();
 }
 
-/// "Warp" page transition: the new page zooms in out of the dark while the
-/// page underneath drifts away.
+/// "Pop" page transition: the new page bounces in with a little overshoot,
+/// the page underneath shrinks back.
 Route<T> toonRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
     transitionDuration: const Duration(milliseconds: 520),
-    reverseTransitionDuration: const Duration(milliseconds: 340),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (_, _, _) => page,
     transitionsBuilder: (_, animation, secondaryAnimation, child) {
       final enter = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: Curves.easeOutBack,
         reverseCurve: Curves.easeInCubic,
       );
       final under = CurvedAnimation(
@@ -73,11 +88,11 @@ Route<T> toonRoute<T>(Widget page) {
         reverseCurve: Curves.easeInCubic,
       );
       return ScaleTransition(
-        scale: Tween<double>(begin: 1, end: 1.08).animate(under),
+        scale: Tween<double>(begin: 1, end: .94).animate(under),
         child: FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .6, curve: Curves.easeOut)),
+          opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .5, curve: Curves.easeOut)),
           child: ScaleTransition(
-            scale: Tween<double>(begin: .9, end: 1).animate(enter),
+            scale: Tween<double>(begin: .86, end: 1).animate(enter),
             child: child,
           ),
         ),
@@ -88,7 +103,9 @@ Route<T> toonRoute<T>(Widget page) {
 
 // ───────────────────────────── Text ─────────────────────────────
 
-/// Outlined text with a soft magical glow.
+/// Sticker lettering: bright fill, thick outline and a 3D drop underneath.
+/// `stroke` picks the outline colour (auto-darkened if too light);
+/// pass [outlineColor] to force an exact one.
 class StrokeText extends StatelessWidget {
   const StrokeText(
       this.text, {
@@ -100,6 +117,7 @@ class StrokeText extends StatelessWidget {
         this.align = TextAlign.center,
         this.letterSpacing = .5,
         this.maxLines,
+        this.outlineColor,
       });
 
   final String text;
@@ -110,46 +128,59 @@ class StrokeText extends StatelessWidget {
   final TextAlign align;
   final double letterSpacing;
   final int? maxLines;
+  final Color? outlineColor;
 
   @override
   Widget build(BuildContext context) {
+    final hsl = HSLColor.fromColor(stroke);
+    final edge = outlineColor ??
+        (hsl.lightness > .36
+            ? hsl.withLightness(.3).withSaturation(hsl.saturation.clamp(.5, 1.0).toDouble()).toColor()
+            : stroke);
+    final w = math.min(strokeWidth, size * .42);
+    final lip = size * .07;
     final base = TextStyle(
+      fontFamily: Toon.fontFamily,
       fontSize: size,
       fontWeight: FontWeight.w900,
       letterSpacing: letterSpacing,
       height: 1.05,
     );
+
+    Widget outlined(Color c) => Text(
+      text,
+      textAlign: align,
+      maxLines: maxLines,
+      style: base.copyWith(
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeJoin = StrokeJoin.round
+          ..color = c,
+      ),
+    );
+
     return Stack(
       alignment: Alignment.center,
       children: [
-        Text(
-          text,
-          textAlign: align,
-          maxLines: maxLines,
-          style: base.copyWith(
-            shadows: const [Shadow(color: Colors.black54, offset: Offset(0, 3), blurRadius: 3)],
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = strokeWidth
-              ..strokeJoin = StrokeJoin.round
-              ..color = stroke,
-          ),
-        ),
-        Text(
-          text,
-          textAlign: align,
-          maxLines: maxLines,
-          style: base.copyWith(
-            color: color,
-            shadows: [Shadow(color: color.withValues(alpha: .55), blurRadius: size * .4)],
-          ),
+        Transform.translate(offset: Offset(0, lip), child: outlined(toonDarken(edge, .08))),
+        outlined(edge),
+        ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(color, Colors.white, .45)!, color, Color.lerp(color, edge, .18)!],
+            stops: const [0, .55, 1],
+          ).createShader(r),
+          child: Text(text, textAlign: align, maxLines: maxLines, style: base.copyWith(color: Colors.white)),
         ),
       ],
     );
   }
 }
 
-/// Title whose letters drop in one by one (elastic) then gently wave.
+/// Title whose letters bounce in one by one, then hop in a gentle wave.
 class AnimatedToonTitle extends StatefulWidget {
   const AnimatedToonTitle(
       this.text, {
@@ -199,19 +230,20 @@ class _AnimatedToonTitleState extends State<AnimatedToonTitle> with TickerProvid
     final begin = ((widget.delay.inMilliseconds + i * widget.stagger) / _total).clamp(0.0, 1.0);
     final end = (begin + 500 / _total).clamp(0.0, 1.0);
     final raw = Interval(begin, end).transform(_intro.value);
-    final pop = Curves.elasticOut.transform(raw);
+    final pop = Curves.easeOutBack.transform(raw);
     final fade = Curves.easeOut.transform((raw * 2).clamp(0.0, 1.0));
-    final w = widget.wave && _intro.isCompleted ? math.sin(_wave.value * 2 * math.pi - i * .6) * 3 : 0.0;
+    // Jelly hop: a travelling bump that lifts and stretches each letter.
+    final hop = widget.wave && _intro.isCompleted
+        ? math.max(0.0, math.sin(_wave.value * 2 * math.pi - i * .6))
+        : 0.0;
     return Opacity(
       opacity: fade,
       child: Transform.translate(
-        offset: Offset(0, (1 - raw) * -36 + w),
-        child: Transform.rotate(
-          angle: (1 - raw) * (i.isEven ? .5 : -.5),
-          child: Transform.scale(
-            scale: .2 + .8 * pop,
-            child: StrokeText(ch, size: widget.size, color: widget.color, stroke: widget.stroke, strokeWidth: widget.size * .22),
-          ),
+        offset: Offset(0, (1 - raw) * 26 - hop * widget.size * .1),
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.diagonal3Values((.7 + .3 * pop) * (1 - hop * .04), (.7 + .3 * pop) * (1 + hop * .07), 1),
+          child: StrokeText(ch, size: widget.size, color: widget.color, stroke: widget.stroke, strokeWidth: widget.size * .3),
         ),
       ),
     );
@@ -244,7 +276,7 @@ class _AnimatedToonTitleState extends State<AnimatedToonTitle> with TickerProvid
 
 // ─────────────────────────── Animations ───────────────────────────
 
-/// Scale/slide/fade entrance with delay.
+/// Scale/slide/fade entrance with delay (springy overshoot).
 class PopIn extends StatefulWidget {
   const PopIn({
     super.key,
@@ -346,7 +378,7 @@ class _ToonBobState extends State<ToonBob> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Count-up number with outline.
+/// Count-up number with sticker outline.
 class ToonCounter extends StatelessWidget {
   const ToonCounter({
     super.key,
@@ -369,32 +401,31 @@ class ToonCounter extends StatelessWidget {
       tween: IntTween(begin: 0, end: value),
       duration: const Duration(milliseconds: 1100),
       curve: Curves.easeOutCubic,
-      builder: (_, v, _) => StrokeText('$prefix$v', size: size, color: color, stroke: stroke, strokeWidth: size * .2),
+      builder: (_, v, _) => StrokeText('$prefix$v', size: size, color: color, stroke: stroke, strokeWidth: size * .3),
     );
   }
 }
 
 // ─────────────────────────── Background ───────────────────────────
 
-class _Star {
-  const _Star({
-    required this.x,
-    required this.y,
-    required this.r,
-    required this.phase,
-    required this.cycles,
-    required this.tint,
-  });
-  final double x;
-  final double y;
-  final double r;
-  final double phase;
+class _Bub {
+  const _Bub(this.x, this.r, this.phase, this.cycles);
+  final double x, r, phase;
   final int cycles;
-  final Color tint;
 }
 
-/// Living galaxy: twinkling stars, drifting nebula clouds, aurora ribbons,
-/// planets and the occasional shooting star.
+final List<_Bub> _bubbles = List.generate(16, (i) {
+  final r = math.Random(i * 13 + 5);
+  return _Bub(r.nextDouble(), 5 + r.nextDouble() * 15, r.nextDouble(), 1 + r.nextInt(3));
+});
+
+final List<_Bub> _twinkles = List.generate(11, (i) {
+  final r = math.Random(i * 29 + 3);
+  return _Bub(r.nextDouble(), 5 + r.nextDouble() * 6, r.nextDouble(), 1 + r.nextInt(3));
+});
+
+/// Candy world: violet gradient, light gingham, drifting colour blobs,
+/// rising soap bubbles and twinkling sparkles.
 class ToonBackground extends StatefulWidget {
   const ToonBackground({super.key, required this.child});
   final Widget child;
@@ -405,24 +436,7 @@ class ToonBackground extends StatefulWidget {
 
 class _ToonBackgroundState extends State<ToonBackground> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
-  AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
-  late final List<_Star> _stars = _makeStars();
-
-  static List<_Star> _makeStars() {
-    final rnd = math.Random(42);
-    const tints = [Colors.white, Color(0xFFBFE9FF), Color(0xFFE2C9FF), Color(0xFFFFE9B0)];
-    return List.generate(110, (_) {
-      final big = rnd.nextDouble() > .93;
-      return _Star(
-        x: rnd.nextDouble(),
-        y: rnd.nextDouble(),
-        r: big ? 1.3 + rnd.nextDouble() * .9 : .4 + rnd.nextDouble() * .8,
-        phase: rnd.nextDouble() * math.pi * 2,
-        cycles: 8 + rnd.nextInt(18),
-        tint: tints[rnd.nextInt(tints.length)],
-      );
-    });
-  }
+  AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
 
   @override
   void dispose() {
@@ -435,223 +449,99 @@ class _ToonBackgroundState extends State<ToonBackground> with SingleTickerProvid
     return Stack(
       fit: StackFit.expand,
       children: [
-        RepaintBoundary(child: CustomPaint(painter: _CosmosPainter(_c, _stars))),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, _) => CustomPaint(painter: _CandyPainter(_c.value)),
+              ),
+            ),
+          ),
+        ),
         widget.child,
       ],
     );
   }
 }
 
-class _CosmosPainter extends CustomPainter {
-  _CosmosPainter(this.t, this.stars) : super(repaint: t);
-  final Animation<double> t;
-  final List<_Star> stars;
-
-  static const double _tau = math.pi * 2;
+class _CandyPainter extends CustomPainter {
+  _CandyPainter(this.t);
+  final double t;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final rect = Offset.zero & size;
-    final p = t.value;
-
-    // Deep space gradient
+  void paint(Canvas canvas, Size s) {
+    final rect = Offset.zero & s;
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Toon.space2, Toon.space1, Toon.space0],
+          colors: [Toon.skyTop, Toon.skyMid, Toon.skyBottom],
           stops: [0, .5, 1],
         ).createShader(rect),
     );
 
-    // Nebula clouds
-    _nebula(canvas, Offset(w * .12 + math.sin(p * _tau) * 18, h * .2), w * .8, Toon.nebulaViolet.withValues(alpha: .38));
-    _nebula(canvas, Offset(w * .95 + math.cos(p * _tau) * 14, h * .55), w * .75, Toon.nebulaMagenta.withValues(alpha: .26));
-    _nebula(canvas, Offset(w * .35, h * .95 + math.sin(p * _tau) * 12), w * .85, Toon.nebulaCyan.withValues(alpha: .22));
-
-    // Aurora ribbons
-    _aurora(canvas, size, p, h * .16, 16, const Color(0xFF3DF2B0), 0);
-    _aurora(canvas, size, p, h * .62, 20, const Color(0xFF9D5CFF), 2.2);
-
-    _stars(canvas, size, p);
-    _shootingStar(canvas, size, p);
-    _planets(canvas, size, p);
-
-    // Vignette
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          radius: 1.1,
-          colors: [Colors.transparent, Toon.space0.withValues(alpha: .6)],
-        ).createShader(rect),
-    );
-  }
-
-  void _nebula(Canvas canvas, Offset c, double r, Color color) {
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-  }
-
-  void _aurora(Canvas canvas, Size size, double p, double baseY, double amp, Color color, double phase) {
-    const steps = 24;
-    final w = size.width;
-    final thickness = size.height * .14;
-    final path = Path();
-    for (int i = 0; i <= steps; i++) {
-      final x = w * i / steps;
-      final y = baseY + math.sin(i / steps * _tau * 1.3 + p * _tau + phase) * amp;
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    // Soft picnic gingham.
+    const cell = 46.0;
+    final g = Paint()..color = Colors.white.withValues(alpha: .04);
+    for (double x = 0; x < s.width; x += cell * 2) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, cell, s.height), g);
     }
-    for (int i = steps; i >= 0; i--) {
-      final x = w * i / steps;
-      final y = baseY + thickness + math.sin(i / steps * _tau * .9 + p * _tau + phase) * amp;
-      path.lineTo(x, y);
+    for (double y = 0; y < s.height; y += cell * 2) {
+      canvas.drawRect(Rect.fromLTWH(0, y, s.width, cell), g);
     }
-    path.close();
-    final bounds = Rect.fromLTWH(0, baseY - amp, w, thickness + amp * 2);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0), color.withValues(alpha: .26), color.withValues(alpha: 0)],
-        ).createShader(bounds),
-    );
-  }
 
-  void _stars(Canvas canvas, Size size, double p) {
-    final paint = Paint();
-    for (final s in stars) {
-      final tw = .5 + .5 * math.sin(p * _tau * s.cycles + s.phase);
-      final c = Offset(s.x * size.width, s.y * size.height);
-      paint
-        ..style = PaintingStyle.fill
-        ..color = s.tint.withValues(alpha: .25 + .75 * tw);
-      canvas.drawCircle(c, s.r, paint);
-      if (s.r > 1.3) {
-        final len = s.r * 4 * tw;
-        paint
+    // Drifting colour blobs.
+    void blob(Offset c, double r, Color col) {
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(colors: [col.withValues(alpha: .34), col.withValues(alpha: 0)])
+              .createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+    }
+
+    final a = t * 2 * math.pi;
+    blob(Offset(s.width * (.15 + .06 * math.sin(a)), s.height * (.14 + .03 * math.cos(a))), s.width * .75, Toon.nebulaMagenta);
+    blob(Offset(s.width * (.9 + .05 * math.cos(a)), s.height * (.52 + .04 * math.sin(a))), s.width * .8, Toon.nebulaCyan);
+    blob(Offset(s.width * (.3 + .05 * math.sin(a + 2)), s.height * (.95 + .02 * math.cos(a))), s.width * .7, Toon.pink);
+
+    // Rising soap bubbles.
+    for (final b in _bubbles) {
+      final p = (t * b.cycles + b.phase) % 1.0;
+      final y = s.height * (1.1 - 1.2 * p);
+      final x = s.width * b.x + math.sin(p * 4 * math.pi) * 10;
+      final c = Offset(x, y);
+      canvas.drawCircle(c, b.r, Paint()..color = Colors.white.withValues(alpha: .08));
+      canvas.drawCircle(
+        c,
+        b.r,
+        Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = .8;
-        canvas.drawLine(c.translate(-len, 0), c.translate(len, 0), paint);
-        canvas.drawLine(c.translate(0, -len), c.translate(0, len), paint);
-      }
+          ..strokeWidth = 1.3
+          ..color = Colors.white.withValues(alpha: .32),
+      );
+      canvas.drawCircle(c.translate(-b.r * .35, -b.r * .35), b.r * .18, Paint()..color = Colors.white.withValues(alpha: .6));
     }
-  }
 
-  void _shootingStar(Canvas canvas, Size size, double p) {
-    const cycles = 5;
-    final q = p * cycles;
-    final idx = q.floor();
-    final s = q - idx;
-    if (s > .14) return;
-    final k = s / .14;
-    final rnd = math.Random(idx * 7919 + 13);
-    final start = Offset(size.width * (.25 + rnd.nextDouble() * .7), size.height * (.03 + rnd.nextDouble() * .3));
-    const dir = Offset(-.88, .48);
-    final head = start + dir * (k * size.width * .5);
-    final tail = head - dir * 80;
-    canvas.drawLine(
-      tail,
-      head,
-      Paint()
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round
-        ..shader = LinearGradient(
-          colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 1 - k)],
-        ).createShader(Rect.fromPoints(tail, head)),
-    );
-  }
-
-  void _planets(Canvas canvas, Size size, double p) {
-    final w = size.width, h = size.height;
-
-    // Ringed gas giant (top right, partly off-screen)
-    final gc = Offset(w * .92 + math.sin(p * _tau) * 6, h * .11);
-    final gr = w * .17;
-    _nebula(canvas, gc, gr * 2.3, Toon.nebulaViolet.withValues(alpha: .35));
-    _ring(canvas, gc, gr, front: false);
-    _sphere(
-      canvas,
-      gc,
-      gr,
-      const [Color(0xFFE7B8FF), Color(0xFF8A4DFF), Color(0xFF2B1470)],
-    );
-    _ring(canvas, gc, gr, front: true);
-
-    // Small ice planet (bottom left)
-    final ic = Offset(w * .07, h * .8 + math.cos(p * _tau) * 5);
-    final ir = w * .09;
-    _nebula(canvas, ic, ir * 2.2, Toon.nebulaCyan.withValues(alpha: .3));
-    _sphere(canvas, ic, ir, const [Color(0xFFBDF7FF), Color(0xFF2FB8FF), Color(0xFF0B2E78)]);
-
-    // Tiny moon
-    final mc = Offset(w * .8, h * .92);
-    _sphere(canvas, mc, w * .035, const [Color(0xFFF1E9FF), Color(0xFF9A8FCB), Color(0xFF3A2F70)]);
-  }
-
-  void _sphere(Canvas canvas, Offset c, double r, List<Color> colors) {
-    final rect = Rect.fromCircle(center: c, radius: r);
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-.4, -.45),
-          radius: 1.0,
-          colors: colors,
-          stops: const [0, .55, 1],
-        ).createShader(rect),
-    );
-    // Night-side shading
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(.55, .55),
-          radius: 1.1,
-          colors: [Colors.transparent, Toon.space0.withValues(alpha: .55)],
-          stops: const [.45, 1],
-        ).createShader(rect),
-    );
-  }
-
-  void _ring(Canvas canvas, Offset c, double r, {required bool front}) {
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-.4);
-    final oval = Rect.fromCenter(center: Offset.zero, width: r * 3.2, height: r * .9);
-    canvas.drawArc(
-      oval,
-      front ? 0 : math.pi,
-      math.pi,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * .16
-        ..color = const Color(0xFFFFD9A0).withValues(alpha: front ? .7 : .45),
-    );
-    canvas.restore();
+    // Twinkles.
+    for (final k in _twinkles) {
+      final sc = math.sin((t * k.cycles + k.phase) * 2 * math.pi) * .5 + .5;
+      final c = Offset(s.width * k.x, s.height * ((k.phase * 7.3) % 1.0));
+      toonSparkle(canvas, c, k.r * (.3 + .7 * sc), Colors.white.withValues(alpha: .25 + .6 * sc));
+    }
   }
 
   @override
-  bool shouldRepaint(_CosmosPainter old) => old.stars != stars;
+  bool shouldRepaint(_CandyPainter old) => old.t != t;
 }
 
 /// Slowly rotating halo of light rays.
 class SunBurst extends StatefulWidget {
-  const SunBurst({super.key, required this.size, this.color = const Color(0xFF9D86FF), this.rays = 14});
+  const SunBurst({super.key, required this.size, this.color = const Color(0xFFFFE9A8), this.rays = 14});
   final double size;
   final Color color;
   final int rays;
@@ -672,58 +562,96 @@ class _SunBurstState extends State<SunBurst> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: CustomPaint(painter: _RaysPainter(_c, widget.color, widget.rays)),
+    return RotationTransition(
+      turns: _c,
+      child: CustomPaint(size: Size.square(widget.size), painter: _RaysPainter(widget.color, widget.rays)),
     );
   }
 }
 
 class _RaysPainter extends CustomPainter {
-  _RaysPainter(this.a, this.color, this.rays) : super(repaint: a);
-  final Animation<double> a;
+  _RaysPainter(this.color, this.rays);
   final Color color;
   final int rays;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.shortestSide / 2;
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.save();
-    canvas.rotate(a.value * 2 * math.pi);
-    final paint = Paint()
-      ..shader = RadialGradient(colors: [color.withValues(alpha: .55), color.withValues(alpha: 0)])
-          .createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.width / 2;
     final step = 2 * math.pi / rays;
+    final paint = Paint()
+      ..shader = RadialGradient(colors: [color.withValues(alpha: .5), color.withValues(alpha: 0)])
+          .createShader(Rect.fromCircle(center: c, radius: r));
     for (int i = 0; i < rays; i++) {
-      final s = i * step;
+      final a = i * step;
       final path = Path()
-        ..moveTo(0, 0)
-        ..lineTo(r * math.cos(s), r * math.sin(s))
-        ..lineTo(r * math.cos(s + step / 2), r * math.sin(s + step / 2))
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + r * math.cos(a - step * .22), c.dy + r * math.sin(a - step * .22))
+        ..lineTo(c.dx + r * math.cos(a + step * .22), c.dy + r * math.sin(a + step * .22))
         ..close();
       canvas.drawPath(path, paint);
     }
-    canvas.restore();
-    // Soft core glow
-    canvas.drawCircle(
-      Offset.zero,
-      r * .55,
-      Paint()
-        ..shader = RadialGradient(colors: [color.withValues(alpha: .35), color.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: Offset.zero, radius: r * .55)),
-    );
   }
 
   @override
-  bool shouldRepaint(_RaysPainter old) => false;
+  bool shouldRepaint(_RaysPainter old) => old.color != color || old.rays != rays;
 }
 
 // ─────────────────────────── Components ───────────────────────────
 
-/// Glass panel with a glowing gradient rim.
-/// `dark: true` gives the deeper variant used for the board and dock.
+/// 4-point sparkle used as a recurring brand motif.
+void toonSparkle(Canvas canvas, Offset c, double big, Color color) {
+  final small = big * .26;
+  final star = Path()
+    ..moveTo(c.dx, c.dy - big)
+    ..lineTo(c.dx + small, c.dy - small)
+    ..lineTo(c.dx + big, c.dy)
+    ..lineTo(c.dx + small, c.dy + small)
+    ..lineTo(c.dx, c.dy + big)
+    ..lineTo(c.dx - small, c.dy + small)
+    ..lineTo(c.dx - big, c.dy)
+    ..lineTo(c.dx - small, c.dy - small)
+    ..close();
+  canvas.drawPath(star, Paint()..color = color);
+}
+
+class _PanelGloss extends CustomPainter {
+  _PanelGloss(this.radius, this.rim);
+  final double radius;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rr = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(radius));
+    canvas.save();
+    canvas.clipRRect(rr);
+    final top = Rect.fromLTWH(0, 0, s.width, s.height * .42);
+    canvas.drawRect(
+      top,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: .16), Colors.white.withValues(alpha: 0)],
+        ).createShader(top),
+    );
+    canvas.restore();
+    canvas.drawRRect(
+      rr.deflate(3.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = rim,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PanelGloss old) => old.radius != radius || old.rim != rim;
+}
+
+/// Jelly card: grape gradient, thick outline, hard sticker lip underneath,
+/// glossy top and a light inner rim. `dark: true` is the deeper variant for
+/// the board and dock.
 class ToonPanel extends StatelessWidget {
   const ToonPanel({
     super.key,
@@ -742,54 +670,43 @@ class ToonPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rim = borderColor != null
-        ? [borderColor!, borderColor!]
-        : dark
-        ? const [Color(0xFF5B4BD6), Toon.nebulaCyan]
-        : const [Color(0xFFB08CFF), Color(0xFF4FE0FF)];
+    final rim = borderColor ?? Colors.white.withValues(alpha: .3);
     return Container(
-      padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: rim),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF3A2399), Color(0xFF281672)]
+              : const [Color(0xFF7A59F7), Color(0xFF4D31CC)],
+        ),
+        border: Border.all(color: Toon.outline, width: 3),
         boxShadow: [
-          BoxShadow(color: rim.last.withValues(alpha: .3), blurRadius: 22),
-          BoxShadow(color: Colors.black.withValues(alpha: .35), offset: const Offset(0, 8), blurRadius: 14),
+          const BoxShadow(color: Toon.outline, offset: Offset(0, 6)),
+          BoxShadow(color: Colors.black.withValues(alpha: .28), offset: const Offset(0, 12), blurRadius: 18),
         ],
       ),
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius - 2.5),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: dark
-                ? const [Color(0xEB0A0732), Color(0xF5140C55)]
-                : const [Color(0xF03A2A9A), Color(0xF21E1470)],
-          ),
-        ),
-        child: child,
+      child: CustomPaint(
+        painter: _PanelGloss(radius - 3, rim),
+        child: Padding(padding: padding + const EdgeInsets.all(3), child: child),
       ),
     );
   }
 }
 
-/// Magical banner (BEST SCORE / PAUSED / ...).
+/// Pink banner pill (BEST SCORE / PAUSED / ...) with little stars on the ends.
 class ToonRibbon extends StatelessWidget {
   const ToonRibbon({super.key, required this.text, this.width = 260, this.size = 26});
   final String text;
   final double width;
   final double size;
 
-  static const _edge = Color(0xFF3A0F8F);
-
-  Widget _tail() => Container(
-    decoration: BoxDecoration(
-      color: const Color(0xFF4A1AA8),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: _edge, width: 2),
-    ),
+  Widget _star(double s) => Icon(
+    Icons.star_rounded,
+    color: Toon.gold,
+    size: s,
+    shadows: const [Shadow(color: Toon.outline, offset: Offset(0, 2))],
   );
 
   @override
@@ -800,46 +717,152 @@ class ToonRibbon extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(left: -16, top: 14, bottom: -8, width: 54, child: _tail()),
-          Positioned(right: -16, top: 14, bottom: -8, width: 54, child: _tail()),
-          Positioned.fill(
-            left: 14,
-            right: 14,
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFF6BD6), Color(0xFF8A2BFF)],
-                ),
-                border: Border.all(color: _edge, width: 3),
-                boxShadow: [
-                  BoxShadow(color: Toon.nebulaMagenta.withValues(alpha: .55), blurRadius: 18),
-                  BoxShadow(color: Colors.black.withValues(alpha: .3), offset: const Offset(0, 5), blurRadius: 6),
-                ],
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(40),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFF9BE4), Color(0xFFFF4FB5)],
               ),
-              child: FittedBox(
-                child: StrokeText(text, size: size, stroke: _edge, strokeWidth: 5),
-              ),
+              border: Border.all(color: Toon.outline, width: 3),
+              boxShadow: [
+                const BoxShadow(color: Color(0xFFB11C7C), offset: Offset(0, 6)),
+                BoxShadow(color: Toon.nebulaMagenta.withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 8)),
+              ],
             ),
+            child: FittedBox(child: StrokeText(text, size: size, stroke: const Color(0xFF8E1566), strokeWidth: 8)),
           ),
+          Positioned(left: -8, top: -10, child: Transform.rotate(angle: -.3, child: _star(26))),
+          Positioned(right: -6, top: -4, child: Transform.rotate(angle: .3, child: _star(20))),
         ],
       ),
     );
   }
 }
 
-/// Chunky glowing button.
+/// Round jelly badge holding an icon, an asset image or any child.
+class ToonMedallion extends StatelessWidget {
+  const ToonMedallion({
+    super.key,
+    required this.color,
+    this.icon,
+    this.asset,
+    this.child,
+    this.size = 56,
+  });
+
+  final Color color;
+  final IconData? icon;
+  final String? asset;
+  final Widget? child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Color.lerp(color, Colors.white, .5)!;
+    final edge = toonDarken(color, .24);
+
+    Widget iconW() => Icon(
+      icon ?? Icons.auto_awesome_rounded,
+      color: Colors.white,
+      size: size * .5,
+      shadows: [Shadow(color: edge, offset: Offset(0, size * .04))],
+    );
+
+    final content = child ??
+        (asset != null
+            ? Image.asset(asset!,
+            width: size * .62, height: size * .62, fit: BoxFit.contain, errorBuilder: (_, _, _) => iconW())
+            : iconW());
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Container(
+        padding: EdgeInsets.all(size * .06),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [hi, color, edge]),
+          border: Border.all(color: Toon.outline, width: math.max(2.0, size * .05)),
+          boxShadow: [
+            BoxShadow(color: edge, offset: Offset(0, size * .07)),
+            BoxShadow(color: color.withValues(alpha: .45), blurRadius: size * .3, offset: Offset(0, size * .1)),
+          ],
+        ),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              center: const Alignment(-.3, -.4),
+              radius: 1.0,
+              colors: [Color.lerp(color, Colors.white, .12)!, toonDarken(color, .1)],
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: size * .14,
+                top: size * .1,
+                child: Container(
+                  width: size * .26,
+                  height: size * .12,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .5),
+                    borderRadius: BorderRadius.circular(size),
+                  ),
+                ),
+              ),
+              content,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small glossy capsule tag ("FREE", "NEW", "x2"...).
+class ToonPill extends StatelessWidget {
+  const ToonPill(this.text, {super.key, this.color = Toon.green, this.size = 13});
+  final String text;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = toonDarken(color, .28);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: size * .95, vertical: size * .2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 2),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [toonLighten(color, .1), toonDarken(color, .06)],
+        ),
+        border: Border.all(color: Toon.outline, width: 2),
+        boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
+      ),
+      child: StrokeText(text, size: size, stroke: edge, strokeWidth: size * .4),
+    );
+  }
+}
+
+/// Jelly pill button: thick outline, glossy bar, hard lip that squashes when
+/// pressed, and a light sweep that glides across every few seconds.
 class ToonButton extends StatefulWidget {
   const ToonButton({
     super.key,
     required this.label,
     required this.onTap,
     this.icon,
-    this.colors = const [Color(0xFF6BE58C), Toon.green],
+    this.colors = const [Color(0xFF7CF0A0), Toon.green],
     this.height = 58,
     this.fontSize = 20,
     this.pulse = false,
@@ -857,9 +880,11 @@ class ToonButton extends StatefulWidget {
   State<ToonButton> createState() => _ToonButtonState();
 }
 
-class _ToonButtonState extends State<ToonButton> with SingleTickerProviderStateMixin {
+class _ToonButtonState extends State<ToonButton> with TickerProviderStateMixin {
   late final AnimationController _p =
   AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  late final AnimationController _shine =
+  AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..repeat();
   bool _down = false;
 
   @override
@@ -869,21 +894,36 @@ class _ToonButtonState extends State<ToonButton> with SingleTickerProviderStateM
   }
 
   @override
+  void didUpdateWidget(ToonButton old) {
+    super.didUpdateWidget(old);
+    if (widget.pulse && !_p.isAnimating) {
+      _p.repeat(reverse: true);
+    } else if (!widget.pulse && _p.isAnimating) {
+      _p.stop();
+      _p.value = 0;
+    }
+  }
+
+  @override
   void dispose() {
     _p.dispose();
+    _shine.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final edge = toonDarken(widget.colors.last, .18);
+    final edge = toonDarken(widget.colors.last, .2);
+    final r = widget.height / 2;
+    final faceR = BorderRadius.circular(r - 3);
     return AnimatedBuilder(
       animation: _p,
       builder: (_, child) => Transform.scale(
-        scale: 1 + .03 * Curves.easeInOut.transform(_p.value),
+        scale: 1 + .04 * Curves.easeInOut.transform(_p.value),
         child: child,
       ),
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _down = true),
         onTapUp: (_) {
           setState(() => _down = false);
@@ -892,45 +932,94 @@ class _ToonButtonState extends State<ToonButton> with SingleTickerProviderStateM
         },
         onTapCancel: () => setState(() => _down = false),
         child: AnimatedScale(
-          scale: _down ? .96 : 1,
+          scale: _down ? .97 : 1,
           duration: const Duration(milliseconds: 90),
           child: Container(
             height: widget.height,
             decoration: BoxDecoration(
               color: edge,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(r),
+              border: Border.all(color: Toon.outline, width: 3),
               boxShadow: [
-                BoxShadow(color: widget.colors.last.withValues(alpha: .55), offset: const Offset(0, 6), blurRadius: 18),
+                BoxShadow(color: widget.colors.last.withValues(alpha: .5), offset: const Offset(0, 8), blurRadius: 18),
               ],
             ),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 90),
               margin: EdgeInsets.only(bottom: _down ? 2 : 6),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: faceR,
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: widget.colors,
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: .45), width: 1.5),
               ),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              child: ClipRRect(
+                borderRadius: faceR,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    if (widget.icon != null) ...[
-                      Icon(widget.icon,
-                          color: Colors.white,
-                          size: widget.fontSize + 6,
-                          shadows: const [Shadow(color: Colors.black38, offset: Offset(0, 2))]),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: StrokeText(widget.label, size: widget.fontSize, stroke: edge, strokeWidth: 5),
+                    // Gloss bar.
+                    Positioned(
+                      left: r * .7,
+                      right: r * .7,
+                      top: 4,
+                      height: widget.height * .2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .4),
+                          borderRadius: BorderRadius.circular(widget.height),
+                        ),
+                      ),
+                    ),
+                    // Light sweep.
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (_, c) => AnimatedBuilder(
+                          animation: _shine,
+                          builder: (_, _) {
+                            final t = (_shine.value / .35).clamp(0.0, 1.0).toDouble();
+                            final x = (-.3 + 1.5 * t) * c.maxWidth;
+                            return Align(
+                              alignment: Alignment.centerLeft,
+                              child: Transform.translate(
+                                offset: Offset(x, 0),
+                                child: Transform(
+                                  transform: Matrix4.skewX(-.5),
+                                  child: Container(
+                                    width: c.maxWidth * .14,
+                                    height: c.maxHeight,
+                                    color: Colors.white.withValues(alpha: t > 0 && t < 1 ? .28 : 0),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (widget.icon != null) ...[
+                              Icon(widget.icon,
+                                  color: Colors.white,
+                                  size: widget.fontSize + 6,
+                                  shadows: [Shadow(color: edge, offset: const Offset(0, 2))]),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: StrokeText(widget.label, size: widget.fontSize, stroke: edge, strokeWidth: widget.fontSize * .3),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -944,7 +1033,7 @@ class _ToonButtonState extends State<ToonButton> with SingleTickerProviderStateM
   }
 }
 
-/// Round glowing icon button.
+/// Round jelly icon button with outline, gloss and a lip.
 class ToonIconButton extends StatefulWidget {
   const ToonIconButton({super.key, required this.icon, required this.onTap, this.color = Toon.blue});
   final IconData icon;
@@ -960,8 +1049,10 @@ class _ToonIconButtonState extends State<ToonIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final edge = toonDarken(widget.color, .2);
+    final hi = Color.lerp(widget.color, Colors.white, .45)!;
+    final edge = toonDarken(widget.color, .24);
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _down = true),
       onTapUp: (_) {
         setState(() => _down = false);
@@ -976,24 +1067,30 @@ class _ToonIconButtonState extends State<ToonIconButton> {
         child: Container(
           width: 46,
           height: 46,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: edge,
-            boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .5), offset: const Offset(0, 4), blurRadius: 14)],
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [hi, widget.color]),
+            border: Border.all(color: Toon.outline, width: 2.5),
+            boxShadow: [
+              BoxShadow(color: edge, offset: const Offset(0, 4)),
+              BoxShadow(color: widget.color.withValues(alpha: .45), blurRadius: 12, offset: const Offset(0, 6)),
+            ],
           ),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color.lerp(widget.color, Colors.white, .3)!, widget.color],
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                top: 4,
+                left: 9,
+                child: Container(
+                  width: 14,
+                  height: 6,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .55), borderRadius: BorderRadius.circular(6)),
+                ),
               ),
-              border: Border.all(color: Colors.white.withValues(alpha: .6), width: 2),
-            ),
-            child: Icon(widget.icon,
-                color: Colors.white, size: 22, shadows: const [Shadow(color: Colors.black38, offset: Offset(0, 2))]),
+              Icon(widget.icon, color: Colors.white, size: 22, shadows: [Shadow(color: edge, offset: const Offset(0, 2))]),
+            ],
           ),
         ),
       ),
@@ -1001,7 +1098,7 @@ class _ToonIconButtonState extends State<ToonIconButton> {
   }
 }
 
-/// Screen header: back button + animated title.
+/// Screen header: back button + bouncy title + candy underline.
 class ToonHeader extends StatelessWidget {
   const ToonHeader({super.key, required this.title, this.onBack, this.trailing});
   final String title;
@@ -1016,9 +1113,160 @@ class ToonHeader extends StatelessWidget {
           icon: Icons.arrow_back_ios_new_rounded,
           onTap: onBack ?? () => Navigator.pop(context),
         ),
-        Expanded(child: Center(child: AnimatedToonTitle(title, size: 28))),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedToonTitle(title, size: 28),
+              const SizedBox(height: 6),
+              Container(
+                width: 72,
+                height: 6,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  gradient: const LinearGradient(colors: Toon.prism),
+                  border: Border.all(color: Toon.outline, width: 1.5),
+                ),
+              ),
+            ],
+          ),
+        ),
         trailing ?? const SizedBox(width: 46),
       ],
+    );
+  }
+}
+
+/// Jelly toggle: pill track with outline + lip and a round white thumb.
+class ToonSwitch extends StatelessWidget {
+  const ToonSwitch({super.key, required this.value, required this.onChanged, this.color = Toon.green});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        toonFeedback(context);
+        onChanged(!value);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        width: 66,
+        height: 38,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: value
+                ? [toonLighten(color, .08), toonDarken(color, .05)]
+                : const [Color(0xFF5A48C0), Color(0xFF3E2F9A)],
+          ),
+          border: Border.all(color: Toon.outline, width: 2.5),
+          boxShadow: [
+            BoxShadow(color: value ? toonDarken(color, .3) : const Color(0xFF241060), offset: const Offset(0, 3)),
+          ],
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutBack,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Color(0xFFD9CCFF)],
+              ),
+              border: Border.all(color: Toon.outline, width: 2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chunky pill progress bar with a gloss strip.
+class ToonProgressBar extends StatelessWidget {
+  const ToonProgressBar({super.key, required this.value, this.height = 16, this.colors = Toon.prism});
+  final double value;
+  final double height;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0).toDouble();
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF241060).withValues(alpha: .55),
+        borderRadius: BorderRadius.circular(height),
+        border: Border.all(color: Toon.outline, width: 2.5),
+      ),
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: v < .04 ? .04 : v,
+        heightFactor: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height),
+            gradient: LinearGradient(colors: colors),
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              margin: EdgeInsets.fromLTRB(height * .3, 1.5, height * .3, 0),
+              height: math.max(2.0, height * .2),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .45),
+                borderRadius: BorderRadius.circular(height),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small stat tile (icon, value, label) used in headers and cards.
+class ToonStatChip extends StatelessWidget {
+  const ToonStatChip({super.key, required this.icon, required this.value, required this.label, required this.color});
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Toon.outline.withValues(alpha: .38),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color, width: 2),
+        boxShadow: [BoxShadow(color: toonDarken(color, .3), offset: const Offset(0, 3))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 17),
+          StrokeText(value, size: 14, stroke: Toon.outline, strokeWidth: 4),
+          Text(label,
+              style: TextStyle(
+                  color: Toon.ink.withValues(alpha: .75), fontSize: 8.5, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        ],
+      ),
     );
   }
 }

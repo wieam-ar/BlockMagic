@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:blockmagic/core/services/audio_service.dart';
 import 'package:blockmagic/core/services/storage_service.dart';
+import 'package:blockmagic/features/splash/screens/splash_screen.dart';
 import 'package:blockmagic/main.dart';
 
 void main() {
@@ -15,6 +16,6 @@ void main() {
     await tester.pumpWidget(BlockNovaApp(audio: audio));
 
     // Verify that splash screen appears.
-    expect(find.text('LOADING...'), findsWidgets);
+    expect(find.byType(SplashScreen), findsOneWidget);
   });
 }

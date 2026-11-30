@@ -3,9 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:blockmagic/core/constants/assets.dart';
+import 'package:blockmagic/core/widgets/block_cell.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/onboarding/screens/onboarding_screen.dart';
 
+/// Signature moment: seven crystals orbit the logo, then the loader lights
+/// them up one by one.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -15,7 +18,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
   late final AnimationController _intro;
-  late final AnimationController _float;
+  late final AnimationController _orbit;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoFade;
   Timer? _timer;
@@ -24,8 +27,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   void initState() {
     super.initState();
     _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..forward();
-    _float = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
-      ..repeat(reverse: true);
+    _orbit = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
     _logoScale = Tween<double>(begin: .5, end: 1).animate(
       CurvedAnimation(parent: _intro, curve: const Interval(0, .5, curve: Curves.elasticOut)),
     );
@@ -42,124 +44,126 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   void dispose() {
     _timer?.cancel();
     _intro.dispose();
-    _float.dispose();
+    _orbit.dispose();
     super.dispose();
+  }
+
+  Widget _orbitRing(double stage) {
+    return AnimatedBuilder(
+      animation: _orbit,
+      builder: (_, _) {
+        final items = <(double, Widget)>[];
+        for (var i = 0; i < CosmicColors.all.length; i++) {
+          final a = _orbit.value * math.pi * 2 + i * math.pi * 2 / CosmicColors.all.length;
+          final s = math.sin(a);
+          final depth = (s + 1) / 2; // 0 = behind the logo, 1 = in front
+          items.add((
+          s,
+          Transform.translate(
+            offset: Offset(math.cos(a) * stage * .46, s * stage * .15),
+            child: Transform.scale(
+              scale: .7 + .4 * depth,
+              child: Opacity(
+                opacity: .5 + .5 * depth,
+                child: Transform.rotate(angle: a, child: BlockCell(color: CosmicColors.all[i], size: 24)),
+              ),
+            ),
+          ),
+          ));
+        }
+        items.sort((x, y) => x.$1.compareTo(y.$1));
+        return Transform.rotate(
+          angle: -.28,
+          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [for (final it in items) it.$2]),
+        );
+      },
+    );
+  }
+
+  Widget _gemLoader() {
+    return AnimatedBuilder(
+      animation: _intro,
+      builder: (_, _) {
+        final lit = _intro.value * CosmicColors.all.length;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < CosmicColors.all.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: AnimatedScale(
+                  scale: i < lit ? 1 : .82,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  child: i < lit
+                      ? BlockCell(color: CosmicColors.all[i], size: 28)
+                      : const BlockCell(color: null, isEmpty: true, size: 28),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final stage = math.min(size.width * .86, 380.0);
     return Scaffold(
       body: ToonBackground(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _block(top: size.height * .08, left: size.width * .08, asset: AppAssets.blockTPurple, w: 72, phase: 0),
-            _block(top: size.height * .14, right: size.width * .08, asset: AppAssets.blockCornerOrange, w: 64, phase: .7),
-            _block(bottom: size.height * .22, left: size.width * .06, asset: AppAssets.blockSquareGreen, w: 58, phase: 1.2),
-            _block(bottom: size.height * .18, right: size.width * .07, asset: AppAssets.blockLBlue, w: 66, phase: 1.8),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: 20),
-                          FadeTransition(
-                            opacity: _logoFade,
-                            child: ScaleTransition(
-                              scale: _logoScale,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  SunBurst(size: size.width * .8),
-                                  Image.asset(
-                                    AppAssets.logoFull,
-                                    width: size.width * .65,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => const AnimatedToonTitle('BLOCK NOVA', size: 42),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          const AnimatedToonTitle(
-                            'ULTIMATE PUZZLE ADVENTURE',
-                            size: 16,
-                            delay: Duration(milliseconds: 700),
-                            stroke: Toon.outline,
-                          ),
-                          const SizedBox(height: 40),
-                          Container(
-                            width: size.width * .6,
-                            height: 26,
-                            padding: const EdgeInsets.all(3.5),
-                            decoration: BoxDecoration(
-                              color: Toon.outline,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: Colors.white.withValues(alpha: .6), width: 2),
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: AnimatedBuilder(
-                                animation: _intro,
-                                builder: (_, _) => FractionallySizedBox(
-                                  widthFactor: .12 + _intro.value * .88,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(999),
-                                      gradient: const LinearGradient(colors: [Toon.gold, Toon.orange]),
-                                    ),
-                                  ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: stage,
+                        height: stage,
+                        child: FadeTransition(
+                          opacity: _logoFade,
+                          child: ScaleTransition(
+                            scale: _logoScale,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                SunBurst(size: stage),
+                                Image.asset(
+                                  AppAssets.logoFull,
+                                  width: stage * .66,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const AnimatedToonTitle('BLOCK NOVA', size: 42),
                                 ),
-                              ),
+                                IgnorePointer(child: _orbitRing(stage)),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          const StrokeText('LOADING...', size: 16, strokeWidth: 5),
-                          const SizedBox(height: 20),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      const AnimatedToonTitle(
+                        'ULTIMATE PUZZLE ADVENTURE',
+                        size: 15,
+                        delay: Duration(milliseconds: 700),
+                        stroke: Toon.nebulaMagenta,
+                      ),
+                      const SizedBox(height: 44),
+                      _gemLoader(),
+                      const SizedBox(height: 14),
+                      const StrokeText('LOADING FUN...', size: 13, stroke: Toon.outline, strokeWidth: 4, letterSpacing: 2.5),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _block({
-    double? top,
-    double? bottom,
-    double? left,
-    double? right,
-    required String asset,
-    required double w,
-    required double phase,
-  }) {
-    return Positioned(
-      top: top,
-      bottom: bottom,
-      left: left,
-      right: right,
-      child: AnimatedBuilder(
-        animation: _float,
-        builder: (_, child) {
-          final t = _float.value * math.pi * 2 + phase;
-          return Transform.translate(
-            offset: Offset(0, math.sin(t) * 10),
-            child: Transform.rotate(angle: math.sin(t * .8) * .08, child: child),
-          );
-        },
-        child: Image.asset(asset, width: w, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
       ),
     );
   }

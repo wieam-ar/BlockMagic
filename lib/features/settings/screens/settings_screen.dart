@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:blockmagic/core/constants/assets.dart';
-import 'package:blockmagic/core/constants/colors.dart';
 import 'package:blockmagic/core/services/storage_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
-import 'package:blockmagic/core/widgets/asset_icon_button.dart';
-import 'package:blockmagic/core/widgets/game_background.dart';
-import 'package:blockmagic/core/widgets/neon_panel.dart';
-import 'package:blockmagic/core/widgets/primary_button.dart';
+import 'package:blockmagic/core/widgets/toon_kit.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -22,95 +18,101 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final storage = Provider.of<StorageService>(context);
 
     return Scaffold(
-      body: GameBackground(
-        imagePath: AppAssets.bg,
-        imageOpacity: 0.22,
+      body: ToonBackground(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    AssetIconButton(
-                      assetPath: AppAssets.btnBack,
-                      fallbackIcon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () => Navigator.pop(context),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'SETTINGS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1.1),
-                      ),
-                    ),
-                    const SizedBox(width: 44),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                const ToonHeader(title: 'SETTINGS'),
+                const SizedBox(height: 20),
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.zero,
                     children: [
-                      _buildSwitchTile(
-                        asset: AppAssets.btnSound,
-                        title: 'Sound Effects',
-                        subtitle: 'Enable gameplay sound effects',
-                        value: storage.getSoundEnabled(),
-                        onChanged: (val) async {
-                          await storage.setSoundEnabled(val);
-                          setState(() {});
-                        },
+                      PopIn(
+                        delay: const Duration(milliseconds: 100),
+                        from: const Offset(-40, 0),
+                        child: _tile(
+                          asset: AppAssets.btnSound,
+                          icon: Icons.volume_up_rounded,
+                          color: Toon.blue,
+                          title: 'Sound Effects',
+                          subtitle: 'Enable gameplay sound effects',
+                          value: storage.getSoundEnabled(),
+                          onChanged: (val) async {
+                            await storage.setSoundEnabled(val);
+                            setState(() {});
+                          },
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      _buildSwitchTile(
-                        asset: AppAssets.btnMusic,
-                        title: 'Background Music',
-                        subtitle: 'Enable immersive game audio',
-                        value: storage.getMusicEnabled(),
-                        onChanged: (val) async {
-                          await storage.setMusicEnabled(val);
-                          setState(() {});
-                        },
+                      PopIn(
+                        delay: const Duration(milliseconds: 220),
+                        from: const Offset(40, 0),
+                        child: _tile(
+                          asset: AppAssets.btnMusic,
+                          icon: Icons.music_note_rounded,
+                          color: Toon.purple,
+                          title: 'Background Music',
+                          subtitle: 'Enable immersive game audio',
+                          value: storage.getMusicEnabled(),
+                          onChanged: (val) async {
+                            await storage.setMusicEnabled(val);
+                            setState(() {});
+                          },
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      _buildSwitchTile(
-                        asset: AppAssets.magicWand,
-                        title: 'Vibration & Haptics',
-                        subtitle: 'Tactile feedback on placement',
-                        value: storage.getVibrationEnabled(),
-                        onChanged: (val) async {
-                          await storage.setVibrationEnabled(val);
-                          HapticsUtils.enabled = val;
-                          setState(() {});
-                        },
+                      PopIn(
+                        delay: const Duration(milliseconds: 340),
+                        from: const Offset(-40, 0),
+                        child: _tile(
+                          asset: AppAssets.magicWand,
+                          icon: Icons.vibration_rounded,
+                          color: Toon.pink,
+                          title: 'Vibration & Haptics',
+                          subtitle: 'Tactile feedback on placement',
+                          value: storage.getVibrationEnabled(),
+                          onChanged: (val) async {
+                            await storage.setVibrationEnabled(val);
+                            HapticsUtils.enabled = val;
+                            setState(() {});
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 20),
-                      NeonPanel(
-                        padding: const EdgeInsets.all(16),
-                        borderRadius: 20,
-                        borderColor: Colors.redAccent.withValues(alpha: 0.25),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Image.asset(AppAssets.btnRestart, width: 28, height: 28, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.refresh_rounded, color: Colors.redAccent)),
-                                const SizedBox(width: 10),
-                                const Text('Danger Zone', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text('Reset scores, stats, and progress. This cannot be undone.',
-                                style: TextStyle(color: Colors.white.withValues(alpha: 0.66), fontSize: 13, height: 1.4)),
-                            const SizedBox(height: 14),
-                            PrimaryGameButton(
-                              label: 'Reset All Progress',
-                              icon: Icons.delete_forever_rounded,
-                              gradientColors: const [Color(0xFFFF5A5A), Color(0xFFC62828)],
-                              onTap: () => _confirmReset(context, storage),
-                            ),
-                          ],
+                      const SizedBox(height: 22),
+                      PopIn(
+                        delay: const Duration(milliseconds: 480),
+                        from: const Offset(0, 40),
+                        child: ToonPanel(
+                          padding: const EdgeInsets.all(16),
+                          radius: 22,
+                          borderColor: Toon.red.withValues(alpha: .7),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  ToonMedallion(color: Toon.red, icon: Icons.warning_amber_rounded, asset: AppAssets.btnRestart, size: 42),
+                                  const SizedBox(width: 12),
+                                  const StrokeText('DANGER ZONE', size: 17, stroke: Toon.redDark, strokeWidth: 5, align: TextAlign.left, letterSpacing: 1),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text('Reset scores, stats, and progress. This cannot be undone.',
+                                  style: TextStyle(color: Toon.ink.withValues(alpha: .66), fontSize: 13, height: 1.4)),
+                              const SizedBox(height: 16),
+                              ToonButton(
+                                label: 'RESET ALL PROGRESS',
+                                icon: Icons.delete_forever_rounded,
+                                colors: const [Color(0xFFFF7A9C), Color(0xFFD72660)],
+                                height: 50,
+                                fontSize: 16,
+                                onTap: () => _confirmReset(context, storage),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -124,49 +126,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSwitchTile({
+  Widget _tile({
     required String asset,
+    required IconData icon,
+    required Color color,
     required String title,
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return NeonPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      borderRadius: 20,
-      borderColor: value ? AppColors.neonCyan.withValues(alpha: 0.28) : Colors.white.withValues(alpha: 0.08),
+    return ToonPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      radius: 22,
+      borderColor: value ? color.withValues(alpha: .8) : Toon.creamBorder.withValues(alpha: .3),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: AppColors.electricBlue.withValues(alpha: 0.12),
-              border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.18)),
-            ),
-            child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.settings, color: Colors.white)),
-          ),
+          ToonMedallion(color: value ? color : const Color(0xFF5560A8), icon: icon, asset: asset, size: 50),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(title, style: const TextStyle(color: Toon.ink, fontSize: 16, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.62), fontSize: 12)),
+                Text(subtitle, style: TextStyle(color: Toon.ink.withValues(alpha: .6), fontSize: 12)),
               ],
             ),
           ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.neonCyan.withValues(alpha: 0.7),
-            inactiveThumbColor: Colors.white70,
-            inactiveTrackColor: Colors.white12,
-          ),
+          ToonSwitch(value: value, onChanged: onChanged, color: color),
         ],
       ),
     );
@@ -177,29 +164,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        child: NeonPanel(
+        child: ToonPanel(
           padding: const EdgeInsets.all(20),
-          borderRadius: 24,
-          borderColor: Colors.redAccent.withValues(alpha: 0.35),
+          radius: 26,
+          borderColor: Toon.red.withValues(alpha: .8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(AppAssets.btnRestart, width: 52, height: 52, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.warning_rounded, color: Colors.redAccent, size: 52)),
-              const SizedBox(height: 12),
-              const Text('Reset Progress', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              ToonMedallion(color: Toon.red, icon: Icons.warning_rounded, asset: AppAssets.btnRestart, size: 72),
+              const SizedBox(height: 14),
+              const StrokeText('RESET PROGRESS', size: 22, stroke: Toon.red, strokeWidth: 5),
               const SizedBox(height: 8),
               Text('Are you sure you want to reset all scores and statistics?',
-                  textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), height: 1.4)),
-              const SizedBox(height: 18),
+                  textAlign: TextAlign.center, style: TextStyle(color: Toon.ink.withValues(alpha: .75), height: 1.4)),
+              const SizedBox(height: 20),
               Row(
                 children: [
-                  Expanded(child: PrimaryGameButton(label: 'Cancel', outlined: true, onTap: () => Navigator.pop(ctx), height: 48)),
+                  Expanded(
+                    child: ToonButton(
+                      label: 'CANCEL',
+                      colors: const [Color(0xFF7AA8FF), Color(0xFF4A3BD8)],
+                      height: 50,
+                      fontSize: 16,
+                      onTap: () => Navigator.pop(ctx),
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: PrimaryGameButton(
-                      label: 'Reset',
-                      gradientColors: const [Color(0xFFFF5A5A), Color(0xFFC62828)],
-                      height: 48,
+                    child: ToonButton(
+                      label: 'RESET',
+                      colors: const [Color(0xFFFF7A9C), Color(0xFFD72660)],
+                      height: 50,
+                      fontSize: 16,
                       onTap: () async {
                         await storage.resetProgress();
                         HapticsUtils.enabled = storage.getVibrationEnabled();
@@ -208,8 +204,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            backgroundColor: AppColors.cardDark,
-                            content: const Text('Progress reset successfully!', style: TextStyle(color: Colors.white)),
+                            backgroundColor: Toon.cream,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Toon.outline, width: 3)),
+                            content: const Text('Progress reset successfully!', style: TextStyle(color: Toon.ink, fontWeight: FontWeight.w700)),
                           ),
                         );
                       },

@@ -7,6 +7,8 @@ import 'package:blockmagic/core/services/audio_service.dart';
 import 'package:blockmagic/core/services/storage_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
 import 'package:blockmagic/core/widgets/block_cell.dart';
+import 'package:blockmagic/core/widgets/coach_marks.dart';
+import 'package:blockmagic/core/widgets/game_bubble.dart';
 import 'package:blockmagic/core/widgets/tap_scale.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/game/logic/game_controller.dart';
@@ -89,6 +91,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   _BoosterMode _boosterMode = _BoosterMode.none;
 
+  // First-run tutorial + event bubbles
+  static const String _tutorialId = 'game_v1';
+  final GlobalKey _boardKey = GlobalKey();
+  final GlobalKey _dockKey = GlobalKey();
+  final GlobalKey _boosterKey = GlobalKey();
+  bool _showCoach = false;
+  BubbleData? _bubble;
+  int _bubbleId = 0;
+  int _startBest = 0;
+  bool _bestAnnounced = false;
+
   // Drag preview
   int? _hoverRow;
   int? _hoverCol;
@@ -128,6 +141,106 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _shakeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
     _floatCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
     _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    _startBest = context.read<GameController>().bestScore;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeStartTutorial());
+  }
+
+  // ───────────────────────── tutorial & bubbles ─────────────────────────
+
+  Future<void> _maybeStartTutorial() async {
+    if (await TutorialStore.isSeen(_tutorialId)) return;
+    // Wait for the entrance animations so the spotlight measures final rects.
+    await Future.delayed(const Duration(milliseconds: 1600));
+    if (!mounted) return;
+    setState(() => _showCoach = true);
+    HapticsUtils.mediumImpact();
+  }
+
+  void _finishCoach() {
+    TutorialStore.markSeen(_tutorialId);
+    if (mounted) setState(() => _showCoach = false);
+  }
+
+  List<CoachStep> _coachSteps() => [
+    CoachStep(
+      title: 'WELCOME, STAR!',
+      body: 'Take a *10-second tour* of your cockpit before you launch.',
+      icon: Icons.rocket_launch_rounded,
+      color: Toon.nebulaViolet,
+    ),
+    CoachStep(
+      title: 'THE BOARD',
+      body: 'Fill a complete *row* or *column* to clear it and earn points.',
+      target: _boardKey,
+      icon: Icons.grid_view_rounded,
+      color: Toon.nebulaCyan,
+    ),
+    CoachStep(
+      title: 'YOUR PIECES',
+      body: '*Drag* a piece from here and drop it on the board.',
+      target: _dockKey,
+      demoTo: _boardKey,
+      icon: Icons.open_with_rounded,
+      color: Toon.green,
+    ),
+    CoachStep(
+      title: 'BOOSTERS',
+      body: '*Undo*, *Shuffle*, *Hammer* and *Bomb* rescue you from tight spots.',
+      target: _boosterKey,
+      icon: Icons.bolt_rounded,
+      color: Toon.nebulaMagenta,
+    ),
+    CoachStep(
+      title: 'COMBOS',
+      body: 'Clear lines on *back-to-back* moves to build a combo multiplier.',
+      icon: Icons.local_fire_department_rounded,
+      color: Toon.orange,
+    ),
+  ];
+
+  void _showBubble(BubbleData data) {
+    setState(() {
+      _bubble = data;
+      _bubbleId++;
+    });
+  }
+
+  /// Picks the most exciting message for a move (one at a time).
+  void _announce(GameController ctrl, PlaceResult res) {
+    if (_showCoach) return;
+    if (!_bestAnnounced && _startBest > 0 && ctrl.score > _startBest) {
+      _bestAnnounced = true;
+      _showBubble(const BubbleData(
+        title: 'NEW RECORD!',
+        subtitle: 'You just beat your best score. Keep going!',
+        icon: Icons.emoji_events_rounded,
+        asset: AppAssets.trophy,
+        color: Toon.gold,
+      ));
+    } else if (const {2, 3, 5, 8, 12}.contains(res.combo)) {
+      _showBubble(BubbleData(
+        title: 'COMBO x${res.combo}!',
+        subtitle: res.combo == 2
+            ? 'Clear lines back-to-back to multiply your score.'
+            : 'You are on fire. Do not break the chain!',
+        icon: Icons.local_fire_department_rounded,
+        color: Toon.pink,
+      ));
+    } else if (res.lines >= 3) {
+      _showBubble(BubbleData(
+        title: 'AMAZING!',
+        subtitle: '${res.lines} lines cleared in a single move.',
+        icon: Icons.stars_rounded,
+        color: Toon.gold,
+      ));
+    } else if (res.lines == 2) {
+      _showBubble(const BubbleData(
+        title: 'DOUBLE CLEAR!',
+        subtitle: 'Two lines gone in one move.',
+        icon: Icons.bolt_rounded,
+        color: Toon.nebulaCyan,
+      ));
+    }
   }
 
   @override
@@ -296,6 +409,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     } else if (res.gained > 0) {
       _showFloat('+${res.gained}', Colors.white);
     }
+    _announce(ctrl, res);
     _afterAction(ctrl);
   }
 
@@ -372,7 +486,23 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
+            if (_bubble != null && !(gameController.gameOver && _gameOverShown))
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 96,
+                child: IgnorePointer(
+                  child: GameBubble(
+                    key: ValueKey(_bubbleId),
+                    data: _bubble!,
+                    onDone: () {
+                      if (mounted) setState(() => _bubble = null);
+                    },
+                  ),
+                ),
+              ),
             if (gameController.gameOver && _gameOverShown) GameOverScreen(onRetry: _restart),
+            if (_showCoach) Positioned.fill(child: CoachOverlay(steps: _coachSteps(), onDone: _finishCoach)),
           ],
         ),
       ),
@@ -395,10 +525,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Toon.cream, Toon.creamDeep],
+              colors: [Color(0xFF6A4BFF), Color(0xFF4A2FC4)],
             ),
-            border: Border.all(color: Toon.creamBorder, width: 2),
-            boxShadow: [BoxShadow(color: Toon.nebulaViolet.withValues(alpha: .45), blurRadius: 12)],
+            border: Border.all(color: Toon.outline, width: 2.5),
+            boxShadow: const [BoxShadow(color: Toon.outline, offset: Offset(0, 3))],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -414,7 +544,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 duration: const Duration(milliseconds: 600),
                 curve: Curves.easeOutCubic,
                 builder: (_, v, _) =>
-                    Text('$v', style: const TextStyle(color: Toon.ink, fontSize: 14, fontWeight: FontWeight.w900)),
+                    StrokeText('$v', size: 15, stroke: Toon.outline, strokeWidth: 4),
               ),
             ],
           ),
@@ -422,16 +552,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         Expanded(
           child: Column(
             children: [
-              Text(
-                widget.modeName.toUpperCase(),
-                style: const TextStyle(
-                  color: Toon.ink,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.4,
-                  shadows: [Shadow(color: Toon.nebulaViolet, blurRadius: 8), Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
-                ),
-              ),
+              StrokeText(widget.modeName.toUpperCase(), size: 12, stroke: Toon.outline, strokeWidth: 4, letterSpacing: 1.2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: ToonCounter(value: controller.score, size: 30, stroke: Toon.outline),
@@ -482,45 +603,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
           if (!hasCombo && boosterText == null)
-            const Text(
-              'Place blocks to clear rows & columns',
-              style: TextStyle(
-                color: Toon.ink,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                shadows: [Shadow(color: Toon.outline, offset: Offset(0, 2), blurRadius: 3)],
-              ),
-            ),
+            const StrokeText('Place blocks to clear rows & columns', size: 13, stroke: Toon.outline, strokeWidth: 4, letterSpacing: .3),
         ],
       ),
     );
   }
 
   Widget _chip(String text, Color color) {
-    final edge = toonDarken(color, .22);
+    final edge = toonDarken(color, .25);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.lerp(color, Colors.white, .28)!, color],
+          colors: [Color.lerp(color, Colors.white, .3)!, color],
         ),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: edge, width: 2.5),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: .6), blurRadius: 14)],
+        border: Border.all(color: Toon.outline, width: 2.5),
+        boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
       ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.6,
-          shadows: [Shadow(color: Colors.black38, offset: Offset(0, 1.5))],
-        ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: StrokeText(text, size: 12.5, stroke: edge, strokeWidth: 4.5, maxLines: 1),
       ),
     );
   }
@@ -530,6 +635,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Widget _buildBoard(GameController controller, StorageService storage) {
     final boosterActive = _boosterMode != _BoosterMode.none;
     return AspectRatio(
+      key: _boardKey,
       aspectRatio: 1,
       child: AnimatedBuilder(
         animation: _shakeCtrl,
@@ -799,6 +905,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _buildBoosterBar(GameController controller, StorageService storage) {
     return ToonPanel(
+      key: _boosterKey,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       radius: 22,
       child: Row(
@@ -891,19 +998,19 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: active
-                  ? const [Color(0xFFFFEE8A), Toon.gold]
-                  : const [Color(0xFF4A3BC0), Color(0xFF241A82)],
+                  ? const [Color(0xFFFFF0A0), Toon.gold]
+                  : const [Color(0xFF8062FF), Color(0xFF5A3CE0)],
             ),
-            border: Border.all(
-              color: active ? Toon.orange : Toon.creamBorder.withValues(alpha: 0.55),
-              width: 2,
-            ),
-            boxShadow: active ? [BoxShadow(color: Toon.gold.withValues(alpha: 0.7), blurRadius: 14)] : null,
+            border: Border.all(color: Toon.outline, width: 2.5),
+            boxShadow: [
+              BoxShadow(color: active ? const Color(0xFFC98A00) : const Color(0xFF3A22A8), offset: const Offset(0, 3)),
+              if (active) BoxShadow(color: Toon.gold.withValues(alpha: 0.7), blurRadius: 14),
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -929,7 +1036,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         color: Toon.pink,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(color: Toon.outline, width: 2),
                       ),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 280),
@@ -946,14 +1053,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: active ? const Color(0xFF3A2400) : Toon.ink,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                  )),
+              StrokeText(label, size: 11, stroke: active ? Toon.orange : Toon.outline, strokeWidth: 4, maxLines: 1),
             ],
           ),
         ),
@@ -965,6 +1065,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _buildDock(GameController controller) {
     return SizedBox(
+      key: _dockKey,
       height: 136,
       child: ToonPanel(
         dark: true,
@@ -980,14 +1081,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isSelected ? Toon.nebulaCyan : Colors.transparent,
-                      width: isSelected ? 3.0 : 0,
-                    ),
-                    boxShadow: isSelected
-                        ? [BoxShadow(color: Toon.nebulaCyan.withValues(alpha: 0.7), blurRadius: 14)]
-                        : null,
+                    color: Colors.white.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: isSelected ? Toon.gold : Colors.white.withValues(alpha: .1), width: 3),
+                    boxShadow: isSelected ? [BoxShadow(color: Toon.gold.withValues(alpha: 0.6), blurRadius: 14)] : null,
                   ),
                   child: GestureDetector(
                     onTap: shape == null

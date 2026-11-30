@@ -59,30 +59,42 @@ class HomeScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         ToonBob(
-                          child: Image.asset(AppAssets.trophy, width: 48, height: 48, fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => const Icon(Icons.emoji_events_rounded, color: Toon.gold, size: 42)),
+                          child: ToonMedallion(
+                            color: Toon.gold,
+                            icon: Icons.emoji_events_rounded,
+                            asset: AppAssets.trophy,
+                            size: 58,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('BEST SCORE',
-                                  style: TextStyle(color: Toon.ink, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                              ToonCounter(value: bestScore, size: 30, stroke: Toon.orange),
+                              Text('BEST SCORE',
+                                  style: TextStyle(
+                                      color: Toon.creamBorder.withValues(alpha: .95),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 2.4)),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: ToonCounter(value: bestScore, size: 32, stroke: Toon.orange),
+                              ),
                             ],
                           ),
                         ),
-                        _miniStat(Icons.sports_esports_rounded, '$totalGames', 'Games', Toon.blue),
+                        _miniStat(Icons.sports_esports_rounded, '$totalGames', 'GAMES', Toon.blue),
                         const SizedBox(width: 8),
-                        _miniStat(Icons.view_week_rounded, '$linesCleared', 'Lines', Toon.green),
+                        _miniStat(Icons.view_week_rounded, '$linesCleared', 'LINES', Toon.green),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const AnimatedToonTitle('CHOOSE A MODE', size: 24, delay: Duration(milliseconds: 250)),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
+                const AnimatedToonTitle('CHOOSE A MODE', size: 22, delay: Duration(milliseconds: 250), stroke: Toon.nebulaCyan),
+                const SizedBox(height: 14),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -92,7 +104,8 @@ class HomeScreen extends StatelessWidget {
                         title: 'Classic Mode',
                         subtitle: 'Endless puzzle. Beat your high score.',
                         asset: AppAssets.blocksCluster,
-                        colors: const [Color(0xFF5CC8FF), Color(0xFF2E7BFF)],
+                        icon: Icons.grid_view_rounded,
+                        colors: const [Color(0xFF5CD6FF), Color(0xFF2E7BFF)],
                         onTap: () => _openGame(context, storage, 'Classic Mode'),
                       ),
                       _ModeCard(
@@ -100,6 +113,7 @@ class HomeScreen extends StatelessWidget {
                         title: 'Level Mode',
                         subtitle: 'Progress through challenging stages.',
                         asset: AppAssets.badgeStar,
+                        icon: Icons.stars_rounded,
                         colors: const [Color(0xFFFFD94D), Toon.orange],
                         onTap: () => Navigator.push(context, toonRoute(const LevelSelectionScreen())),
                       ),
@@ -108,7 +122,8 @@ class HomeScreen extends StatelessWidget {
                         title: 'Challenge Mode',
                         subtitle: 'Special missions and tight board pressure.',
                         asset: AppAssets.rocket,
-                        colors: const [Color(0xFFFF7BB5), Color(0xFFB325FF)],
+                        icon: Icons.rocket_launch_rounded,
+                        colors: const [Color(0xFFFF7BD0), Color(0xFFB325FF)],
                         onTap: () => _openGame(context, storage, 'Challenge Mode'),
                       ),
                       _ModeCard(
@@ -116,7 +131,8 @@ class HomeScreen extends StatelessWidget {
                         title: 'Daily Challenge',
                         subtitle: 'Come back daily for fresh rewards.',
                         asset: AppAssets.chest,
-                        colors: const [Color(0xFF6BE58C), Color(0xFF1FA85A)],
+                        icon: Icons.calendar_month_rounded,
+                        colors: const [Color(0xFF6BF5C0), Color(0xFF1FA85A)],
                         onTap: () => _openGame(context, storage, 'Daily Challenge'),
                       ),
                     ],
@@ -130,23 +146,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _miniStat(IconData icon, String value, String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .15),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: .5), width: 2),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 18),
-          Text(value, style: const TextStyle(color: Toon.ink, fontWeight: FontWeight.w900, fontSize: 13)),
-          Text(label, style: TextStyle(color: Toon.ink.withValues(alpha: .65), fontSize: 9, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
+  Widget _miniStat(IconData icon, String value, String label, Color color) =>
+      ToonStatChip(icon: icon, value: value, label: label, color: color);
 
   void _openGame(BuildContext context, StorageService storage, String modeName) {
     Navigator.push(
@@ -161,12 +162,15 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// Jelly mode card: candy gradient, thick outline, hard lip, polka bubbles,
+/// gloss bar and a round white play button.
 class _ModeCard extends StatelessWidget {
   const _ModeCard({
     required this.index,
     required this.title,
     required this.subtitle,
     required this.asset,
+    required this.icon,
     required this.colors,
     required this.onTap,
   });
@@ -175,71 +179,117 @@ class _ModeCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String asset;
+  final IconData icon;
   final List<Color> colors;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final edge = toonDarken(colors.last, .18);
+    final c1 = colors.first;
+    final c2 = colors.last;
+    final edge = toonDarken(c2, .25);
+    final faceR = BorderRadius.circular(26);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 18),
       child: PopIn(
         delay: Duration(milliseconds: 250 + index * 120),
         from: Offset(index.isEven ? -70 : 70, 0),
         child: TapScale(
           onTap: onTap,
-          pressedScale: 0.96,
+          pressedScale: 0.965,
           child: Container(
             decoration: BoxDecoration(
               color: edge,
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: [BoxShadow(color: Toon.outline.withValues(alpha: .4), offset: const Offset(0, 8), blurRadius: 10)],
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Toon.outline, width: 3),
+              boxShadow: [BoxShadow(color: c2.withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 10))],
             ),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
-                  border: Border.all(color: Colors.white.withValues(alpha: .45), width: 2),
-                ),
-                child: Row(
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 7),
+              decoration: BoxDecoration(
+                borderRadius: faceR,
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c1, c2]),
+              ),
+              child: ClipRRect(
+                borderRadius: faceR,
+                child: Stack(
                   children: [
-                    ToonBob(
-                      phase: (index * .25) % 1,
+                    // Polka bubbles.
+                    Positioned(
+                      right: -26,
+                      bottom: -38,
                       child: Container(
-                        width: 66,
-                        height: 66,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: .9),
-                          border: Border.all(color: edge, width: 3),
-                        ),
-                        child: Image.asset(asset, fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => Icon(Icons.play_arrow_rounded, color: edge, size: 34)),
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .14)),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    Positioned(
+                      right: 70,
+                      top: -14,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .12)),
+                      ),
+                    ),
+                    // Gloss bar.
+                    Positioned(
+                      left: 26,
+                      right: 110,
+                      top: 5,
+                      height: 9,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .38),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
                         children: [
-                          StrokeText(title, size: 21, stroke: edge, strokeWidth: 5, align: TextAlign.left),
-                          const SizedBox(height: 4),
-                          Text(subtitle,
-                              style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w700,
-                                  shadows: [Shadow(color: Colors.black38, offset: Offset(0, 1))])),
+                          ToonBob(
+                            phase: (index * .25) % 1,
+                            child: ToonMedallion(color: toonDarken(c2, .1), icon: icon, asset: asset, size: 68),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: StrokeText(title.toUpperCase(),
+                                      size: 20, color: Colors.white, stroke: edge, strokeWidth: 6, align: TextAlign.left, letterSpacing: 1),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(subtitle,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12.5,
+                                        height: 1.25,
+                                        fontWeight: FontWeight.w800,
+                                        shadows: [Shadow(color: Colors.black26, offset: Offset(0, 1.5))])),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              border: Border.all(color: Toon.outline, width: 2.5),
+                              boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
+                            ),
+                            child: Icon(Icons.play_arrow_rounded, color: c2, size: 30),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: edge.withValues(alpha: .55)),
-                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
                     ),
                   ],
                 ),

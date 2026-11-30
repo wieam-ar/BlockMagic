@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 
-/// Cosmic gem palette. Any colour handed to [BlockCell] is snapped to the
-/// closest hue here, so every piece looks like part of the same crystal family.
+/// Candy jelly palette. Any colour handed to [BlockCell] is snapped to the
+/// closest hue here, so every piece looks like part of the same sweet family.
+/// (Names kept from the old "cosmic" palette so call sites keep compiling.)
 class CosmicColors {
-  static const nova = Color(0xFFFF4D6D);
-  static const solar = Color(0xFFFFB347);
-  static const aurora = Color(0xFF39F2A5);
-  static const ion = Color(0xFF33D6FF);
-  static const comet = Color(0xFF5B7CFF);
-  static const amethyst = Color(0xFFB36BFF);
-  static const stardust = Color(0xFFFF5FC8);
+  static const nova = Color(0xFFFF5C8A); // strawberry
+  static const solar = Color(0xFFFF9A2E); // tangerine
+  static const aurora = Color(0xFF3FD97A); // mint
+  static const ion = Color(0xFF2FC4FF); // sky
+  static const comet = Color(0xFF6C7BFF); // blueberry
+  static const amethyst = Color(0xFFB25CFF); // grape
+  static const stardust = Color(0xFFFF5FC8); // bubblegum
 
   static const all = [nova, solar, aurora, ion, comet, amethyst, stardust];
 
@@ -39,7 +40,7 @@ class BlockCell extends StatelessWidget {
   final double size;
   final double radius;
 
-  /// Kept for backwards compatibility (the gems are fully vector).
+  /// Kept for backwards compatibility (the jellies are fully vector).
   final bool showSprite;
 
   /// Bright highlight used to preview which lines will be cleared.
@@ -59,39 +60,42 @@ class BlockCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isEmpty) {
+      // Soft pressed-in dimple in the board.
       return Container(
         width: size,
         height: size,
-        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFF1B1360).withValues(alpha: .55),
-          borderRadius: BorderRadius.circular(radius + 2),
-          border: Border.all(color: const Color(0xFF9D86FF).withValues(alpha: .16), width: 1),
-        ),
-        child: Container(
-          width: size * .08,
-          height: size * .08,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), shape: BoxShape.circle),
+          color: const Color(0xFF2A1A80).withValues(alpha: .42),
+          borderRadius: BorderRadius.circular(size * .26),
+          border: Border.all(color: Colors.white.withValues(alpha: .1), width: 1),
+          boxShadow: [
+            BoxShadow(color: Colors.white.withValues(alpha: .07), offset: const Offset(0, 1.5)),
+          ],
         ),
       );
     }
 
     final base = CosmicColors.snap(color ?? Toon.blue);
-    final r = size * .28;
+    final r = size * .26;
+    final lip = size * .1;
 
     Widget body = SizedBox(
       width: size,
       height: size,
       child: Stack(
         children: [
-          Positioned.fill(child: CustomPaint(painter: _GemPainter(base, r))),
+          Positioned.fill(child: CustomPaint(painter: _JellyPainter(base, r))),
           if (glow)
-            Positioned.fill(
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: lip,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .42),
+                  color: Colors.white.withValues(alpha: .45),
                   borderRadius: BorderRadius.circular(r),
-                  border: Border.all(color: Colors.white.withValues(alpha: .95), width: 1.4),
+                  border: Border.all(color: Colors.white.withValues(alpha: .95), width: 1.6),
                 ),
               ),
             ),
@@ -106,9 +110,9 @@ class BlockCell extends StatelessWidget {
         boxShadow: show
             ? [
           BoxShadow(
-            color: (glow ? Colors.white : base).withValues(alpha: glow ? .8 : .55),
-            blurRadius: glow ? 12 : 8,
-            offset: glow ? Offset.zero : const Offset(0, 2),
+            color: (glow ? Colors.white : base).withValues(alpha: glow ? .8 : .35),
+            blurRadius: glow ? 12 : 6,
+            offset: glow ? Offset.zero : const Offset(0, 3),
           ),
         ]
             : null,
@@ -121,90 +125,69 @@ class BlockCell extends StatelessWidget {
   }
 }
 
-/// Faceted crystal: gradient body, inset facet, glint and a 4-point sparkle.
-class _GemPainter extends CustomPainter {
-  _GemPainter(this.base, this.radius);
+/// Squishy jelly cube: darker 3D underside, soft gradient face, polka spots,
+/// glossy highlight and a tiny shine dot.
+class _JellyPainter extends CustomPainter {
+  _JellyPainter(this.base, this.radius);
   final Color base;
   final double radius;
 
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width, h = s.height;
-    final rect = Offset.zero & s;
-    final rr = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final lip = h * .1;
+    final faceRect = Rect.fromLTWH(0, 0, w, h - lip);
+    final whole = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(radius));
+    final face = RRect.fromRectAndRadius(faceRect, Radius.circular(radius));
+
+    // Underside (gives the block its chunky 3D thickness).
+    canvas.drawRRect(whole, Paint()..color = toonDarken(base, .24));
+
+    // Face.
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(base, Colors.white, .26)!, base, toonDarken(base, .06)],
+          stops: const [0, .45, 1],
+        ).createShader(faceRect),
+    );
+
     canvas.save();
-    canvas.clipRRect(rr);
+    canvas.clipRRect(face);
 
-    // Body
+    // Polka spots.
+    final spot = Paint()..color = toonDarken(base, .16).withValues(alpha: .32);
+    final fh = faceRect.height;
+    canvas.drawCircle(Offset(w * .74, fh * .8), w * .3, spot);
+    canvas.drawCircle(Offset(w * .2, fh * .78), w * .09, spot);
+    canvas.drawCircle(Offset(w * .84, fh * .18), w * .07, spot);
+
+    // Soft gloss highlight, top-left.
     canvas.drawRRect(
-      rr,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color.lerp(base, Colors.white, .4)!, base, toonDarken(base, .24)],
-          stops: const [0, .5, 1],
-        ).createShader(rect),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .13, h * .09, w * .48, h * .13),
+        Radius.circular(h),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: .5),
     );
-
-    // Inset facet (gives the crystal depth)
-    final inset = w * .2;
-    final inner = RRect.fromRectAndRadius(rect.deflate(inset), Radius.circular(radius * .55));
-    canvas.drawRRect(
-      inner,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.bottomRight,
-          end: Alignment.topLeft,
-          colors: [toonDarken(base, .12).withValues(alpha: .9), Color.lerp(base, Colors.white, .28)!.withValues(alpha: .9)],
-        ).createShader(rect),
-    );
-    canvas.drawRRect(
-      inner,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: .25),
-    );
-
-    // Top-left glint facet
-    final glint = Path()
-      ..moveTo(w * .08, h * .3)
-      ..lineTo(w * .3, h * .08)
-      ..lineTo(w * .58, h * .08)
-      ..lineTo(w * .16, h * .46)
-      ..close();
-    canvas.drawPath(glint, Paint()..color = Colors.white.withValues(alpha: .34));
-
+    if (w >= 14) {
+      canvas.drawCircle(Offset(w * .72, h * .15), w * .04, Paint()..color = Colors.white.withValues(alpha: .65));
+    }
     canvas.restore();
 
-    // Rim
+    // Crisp edge so neighbouring blocks stay readable.
     canvas.drawRRect(
-      rr.deflate(.5),
+      face.deflate(.6),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: .5),
+        ..strokeWidth = 1.2
+        ..color = toonDarken(base, .3).withValues(alpha: .55),
     );
-
-    // Sparkle
-    if (w >= 14) {
-      final c = Offset(w * .72, h * .28);
-      final big = w * .12, small = big * .28;
-      final star = Path()
-        ..moveTo(c.dx, c.dy - big)
-        ..lineTo(c.dx + small, c.dy - small)
-        ..lineTo(c.dx + big, c.dy)
-        ..lineTo(c.dx + small, c.dy + small)
-        ..lineTo(c.dx, c.dy + big)
-        ..lineTo(c.dx - small, c.dy + small)
-        ..lineTo(c.dx - big, c.dy)
-        ..lineTo(c.dx - small, c.dy - small)
-        ..close();
-      canvas.drawPath(star, Paint()..color = Colors.white.withValues(alpha: .92));
-    }
   }
 
   @override
-  bool shouldRepaint(_GemPainter old) => old.base != base || old.radius != radius;
+  bool shouldRepaint(_JellyPainter old) => old.base != base || old.radius != radius;
 }
