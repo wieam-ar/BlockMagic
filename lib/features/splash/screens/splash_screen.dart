@@ -2,13 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:blockmagic/core/constants/assets.dart';
-import 'package:blockmagic/core/widgets/block_cell.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/onboarding/screens/onboarding_screen.dart';
 
-/// Signature moment: seven crystals orbit the logo, then the loader lights
-/// them up one by one.
+/// Splash = the exact artwork (assets/images/splash.png) full-screen,
+/// with the loading bar animated on top of it.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -16,23 +14,50 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  late final AnimationController _intro;
-  late final AnimationController _orbit;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _logoFade;
-  Timer? _timer;
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  // Put the picture here and declare it in pubspec.yaml.
+  static const _imagePath = 'assets/images/splash.png';
+
+  // The artwork's own pixel size. All overlay coordinates below are in this space,
+  // so the bar stays perfectly aligned on every screen size.
+  static const _imgW = 852.0;
+  static const _imgH = 1846.0;
+
+  // Inner area of the baked-in bar (where the yellow fill lives).
+  static const _barLeft = 178.0;
+  static const _barTop = 1294.0;
+  static const _barWidth = 462.0;
+  static const _barHeight = 37.0;
+
+  // Colour of the empty part of the track (used to hide the baked-in fill).
+  // If you see a visible patch, tweak this to match the image.
+  static const _trackColor = Color(0xFF1B0F5C);
+
+  static const _loadDuration = Duration(milliseconds: 3000);
+
+  late final AnimationController _progress;
+  late final Animation<double> _value;
+  Timer? _navTimer;
 
   @override
   void initState() {
     super.initState();
-    _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..forward();
-    _orbit = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
-    _logoScale = Tween<double>(begin: .5, end: 1).animate(
-      CurvedAnimation(parent: _intro, curve: const Interval(0, .5, curve: Curves.elasticOut)),
-    );
-    _logoFade = CurvedAnimation(parent: _intro, curve: const Interval(0, .25, curve: Curves.easeOut));
-    _timer = Timer(const Duration(milliseconds: 3200), _goNext);
+    _progress = AnimationController(vsync: this, duration: _loadDuration);
+    _value = CurvedAnimation(parent: _progress, curve: Curves.easeInOutCubic);
+
+    _progress.addStatusListener((s) {
+      if (s == AnimationStatus.completed) {
+        _navTimer = Timer(const Duration(milliseconds: 400), _goNext);
+      }
+    });
+
+    // Wait for the image to be decoded so it never pops in, then start loading.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await precacheImage(const AssetImage(_imagePath), context);
+      } catch (_) {}
+      if (mounted) _progress.forward();
+    });
   }
 
   void _goNext() {
@@ -42,65 +67,53 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _intro.dispose();
-    _orbit.dispose();
+    _navTimer?.cancel();
+    _progress.dispose();
     super.dispose();
   }
 
-  Widget _orbitRing(double stage) {
+  Widget _animatedBar() {
     return AnimatedBuilder(
-      animation: _orbit,
+      animation: _value,
       builder: (_, _) {
-        final items = <(double, Widget)>[];
-        for (var i = 0; i < CosmicColors.all.length; i++) {
-          final a = _orbit.value * math.pi * 2 + i * math.pi * 2 / CosmicColors.all.length;
-          final s = math.sin(a);
-          final depth = (s + 1) / 2; // 0 = behind the logo, 1 = in front
-          items.add((
-          s,
-          Transform.translate(
-            offset: Offset(math.cos(a) * stage * .46, s * stage * .15),
-            child: Transform.scale(
-              scale: .7 + .4 * depth,
-              child: Opacity(
-                opacity: .5 + .5 * depth,
-                child: Transform.rotate(angle: a, child: BlockCell(color: CosmicColors.all[i], size: 24)),
-              ),
-            ),
-          ),
-          ));
-        }
-        items.sort((x, y) => x.$1.compareTo(y.$1));
-        return Transform.rotate(
-          angle: -.28,
-          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [for (final it in items) it.$2]),
-        );
-      },
-    );
-  }
-
-  Widget _gemLoader() {
-    return AnimatedBuilder(
-      animation: _intro,
-      builder: (_, _) {
-        final lit = _intro.value * CosmicColors.all.length;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < CosmicColors.all.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: AnimatedScale(
-                  scale: i < lit ? 1 : .82,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutBack,
-                  child: i < lit
-                      ? BlockCell(color: CosmicColors.all[i], size: 28)
-                      : const BlockCell(color: null, isEmpty: true, size: 28),
+        final t = _value.value;
+        const r = BorderRadius.all(Radius.circular(_barHeight));
+        return SizedBox(
+          width: _barWidth,
+          height: _barHeight,
+          child: Stack(
+            children: [
+              // hides the static fill that is painted in the artwork
+              Container(decoration: const BoxDecoration(color: _trackColor, borderRadius: r)),
+              // animated fill
+              Container(
+                width: _barWidth * t,
+                decoration: const BoxDecoration(
+                  borderRadius: r,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFFEE7A), Color(0xFFFFD43B), Color(0xFFFFA800)],
+                  ),
+                  boxShadow: [BoxShadow(color: Color(0x88FFD43B), blurRadius: 10)],
                 ),
               ),
-          ],
+              // moving shine
+              if (t > .05)
+                Positioned(
+                  left: math.max(0, _barWidth * t - 40),
+                  top: 4,
+                  child: Container(
+                    width: 26,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -108,59 +121,19 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final stage = math.min(size.width * .86, 380.0);
     return Scaffold(
-      body: ToonBackground(
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: stage,
-                        height: stage,
-                        child: FadeTransition(
-                          opacity: _logoFade,
-                          child: ScaleTransition(
-                            scale: _logoScale,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.none,
-                              children: [
-                                SunBurst(size: stage),
-                                Image.asset(
-                                  AppAssets.logoFull,
-                                  width: stage * .66,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => const AnimatedToonTitle('BLOCK NOVA', size: 42),
-                                ),
-                                IgnorePointer(child: _orbitRing(stage)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const AnimatedToonTitle(
-                        'ULTIMATE PUZZLE ADVENTURE',
-                        size: 15,
-                        delay: Duration(milliseconds: 700),
-                        stroke: Toon.nebulaMagenta,
-                      ),
-                      const SizedBox(height: 44),
-                      _gemLoader(),
-                      const SizedBox(height: 14),
-                      const StrokeText('LOADING FUN...', size: 13, stroke: Toon.outline, strokeWidth: 4, letterSpacing: 2.5),
-                    ],
-                  ),
-                ),
-              ),
+      backgroundColor: _trackColor,
+      body: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _imgW,
+            height: _imgH,
+            child: Stack(
+              children: [
+                Positioned.fill(child: Image.asset(_imagePath, fit: BoxFit.fill)),
+                Positioned(left: _barLeft, top: _barTop, child: _animatedBar()),
+              ],
             ),
           ),
         ),
