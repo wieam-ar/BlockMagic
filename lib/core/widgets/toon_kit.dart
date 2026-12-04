@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:blockmagic/core/constants/assets.dart';
 import 'package:blockmagic/core/services/audio_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
 
@@ -426,23 +427,9 @@ final List<_Bub> _twinkles = List.generate(11, (i) {
 
 /// Candy world: violet gradient, light gingham, drifting colour blobs,
 /// rising soap bubbles and twinkling sparkles.
-class ToonBackground extends StatefulWidget {
+class ToonBackground extends StatelessWidget {
   const ToonBackground({super.key, required this.child});
   final Widget child;
-
-  @override
-  State<ToonBackground> createState() => _ToonBackgroundState();
-}
-
-class _ToonBackgroundState extends State<ToonBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-  AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -450,16 +437,16 @@ class _ToonBackgroundState extends State<ToonBackground> with SingleTickerProvid
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _c,
-                builder: (_, _) => CustomPaint(painter: _CandyPainter(_c.value)),
-              ),
+          child: Image.asset(
+            AppAssets.background,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Image.asset(
+              AppAssets.bg,
+              fit: BoxFit.cover,
             ),
           ),
         ),
-        widget.child,
+        child,
       ],
     );
   }
@@ -471,35 +458,13 @@ class _CandyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    final rect = Offset.zero & s;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Toon.skyTop, Toon.skyMid, Toon.skyBottom],
-          stops: [0, .5, 1],
-        ).createShader(rect),
-    );
-
-    // Soft picnic gingham.
-    const cell = 46.0;
-    final g = Paint()..color = Colors.white.withValues(alpha: .04);
-    for (double x = 0; x < s.width; x += cell * 2) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, cell, s.height), g);
-    }
-    for (double y = 0; y < s.height; y += cell * 2) {
-      canvas.drawRect(Rect.fromLTWH(0, y, s.width, cell), g);
-    }
-
-    // Drifting colour blobs.
+    // Drifting colour blobs overlay.
     void blob(Offset c, double r, Color col) {
       canvas.drawCircle(
         c,
         r,
         Paint()
-          ..shader = RadialGradient(colors: [col.withValues(alpha: .34), col.withValues(alpha: 0)])
+          ..shader = RadialGradient(colors: [col.withValues(alpha: .18), col.withValues(alpha: 0)])
               .createShader(Rect.fromCircle(center: c, radius: r)),
       );
     }

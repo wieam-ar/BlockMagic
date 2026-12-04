@@ -8,12 +8,13 @@ import 'package:blockmagic/core/services/storage_service.dart';
 import 'package:blockmagic/core/utils/haptics_utils.dart';
 import 'package:blockmagic/core/widgets/block_cell.dart';
 import 'package:blockmagic/core/widgets/coach_marks.dart';
-import 'package:blockmagic/core/widgets/game_bubble.dart';
 import 'package:blockmagic/core/widgets/tap_scale.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/game/logic/game_controller.dart';
+import 'package:blockmagic/features/game/logic/game_event_manager.dart';
 import 'package:blockmagic/features/game/models/block_shape.dart';
 import 'package:blockmagic/features/game/screens/game_over_screen.dart';
+import 'package:blockmagic/features/game/widgets/game_effects_overlay.dart';
 
 enum _BoosterMode { none, hammer, bomb }
 
@@ -97,10 +98,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   final GlobalKey _dockKey = GlobalKey();
   final GlobalKey _boosterKey = GlobalKey();
   bool _showCoach = false;
-  BubbleData? _bubble;
-  int _bubbleId = 0;
   int _startBest = 0;
-  bool _bestAnnounced = false;
 
   // Drag preview
   int? _hoverRow;
@@ -131,6 +129,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _gameOverShown = false;
   bool _gameOverPending = false;
 
+  late final GameEventManager _eventManager = GameEventManager();
+
   AudioService get _audio => context.read<AudioService>();
 
   @override
@@ -142,6 +142,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _floatCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
     _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _startBest = context.read<GameController>().bestScore;
+    _eventManager.init(_startBest);
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeStartTutorial());
   }
 
@@ -198,51 +199,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     ),
   ];
 
-  void _showBubble(BubbleData data) {
-    setState(() {
-      _bubble = data;
-      _bubbleId++;
-    });
-  }
-
-  /// Picks the most exciting message for a move (one at a time).
-  void _announce(GameController ctrl, PlaceResult res) {
-    if (_showCoach) return;
-    if (!_bestAnnounced && _startBest > 0 && ctrl.score > _startBest) {
-      _bestAnnounced = true;
-      _showBubble(const BubbleData(
-        title: 'NEW RECORD!',
-        subtitle: 'You just beat your best score. Keep going!',
-        icon: Icons.emoji_events_rounded,
-        asset: AppAssets.trophy,
-        color: Toon.gold,
-      ));
-    } else if (const {2, 3, 5, 8, 12}.contains(res.combo)) {
-      _showBubble(BubbleData(
-        title: 'COMBO x${res.combo}!',
-        subtitle: res.combo == 2
-            ? 'Clear lines back-to-back to multiply your score.'
-            : 'You are on fire. Do not break the chain!',
-        icon: Icons.local_fire_department_rounded,
-        color: Toon.pink,
-      ));
-    } else if (res.lines >= 3) {
-      _showBubble(BubbleData(
-        title: 'AMAZING!',
-        subtitle: '${res.lines} lines cleared in a single move.',
-        icon: Icons.stars_rounded,
-        color: Toon.gold,
-      ));
-    } else if (res.lines == 2) {
-      _showBubble(const BubbleData(
-        title: 'DOUBLE CLEAR!',
-        subtitle: 'Two lines gone in one move.',
-        icon: Icons.bolt_rounded,
-        color: Toon.nebulaCyan,
-      ));
-    }
-  }
-
   @override
   void dispose() {
     _popCtrl.dispose();
@@ -250,6 +206,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _shakeCtrl.dispose();
     _floatCtrl.dispose();
     _pulseCtrl.dispose();
+    _eventManager.dispose();
     super.dispose();
   }
 
@@ -409,7 +366,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     } else if (res.gained > 0) {
       _showFloat('+${res.gained}', Colors.white);
     }
-    _announce(ctrl, res);
+    _eventManager.evaluateMove(ctrl, res);
     _afterAction(ctrl);
   }
 
@@ -433,6 +390,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _clearing = {};
       _floatText = '';
     });
+    _eventManager.reset();
     _setBoosterMode(_BoosterMode.none);
     ctrl.initGame();
     _audio.play(Sfx.pick);
@@ -486,21 +444,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            if (_bubble != null && !(gameController.gameOver && _gameOverShown))
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 96,
-                child: IgnorePointer(
-                  child: GameBubble(
-                    key: ValueKey(_bubbleId),
-                    data: _bubble!,
-                    onDone: () {
-                      if (mounted) setState(() => _bubble = null);
-                    },
-                  ),
-                ),
-              ),
+            Positioned.fill(child: GameEffectsOverlay(eventManager: _eventManager)),
             if (gameController.gameOver && _gameOverShown) GameOverScreen(onRetry: _restart),
             if (_showCoach) Positioned.fill(child: CoachOverlay(steps: _coachSteps(), onDone: _finishCoach)),
           ],
@@ -854,6 +798,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _startClearFx(removed, n);
         _audio.play(Sfx.booster);
         HapticsUtils.mediumImpact();
+        _eventManager.triggerPowerUpEvent('HAMMER BLAST', Icons.build_rounded, Toon.orange, AppAssets.hammer);
         await storage.setHammerCount((storage.getHammerCount() - 1).clamp(0, 999));
         if (mounted) {
           _setBoosterMode(_BoosterMode.none);
@@ -869,6 +814,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _shake();
         _audio.play(Sfx.booster, rate: 0.85);
         HapticsUtils.heavyImpact();
+        _eventManager.triggerPowerUpEvent('MEGA BOMB', Icons.thunderstorm_rounded, Toon.red, AppAssets.bomb);
         await storage.setBombCount((storage.getBombCount() - 1).clamp(0, 999));
         if (mounted) {
           _setBoosterMode(_BoosterMode.none);
@@ -923,6 +869,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   return;
                 }
                 _audio.play(Sfx.booster, rate: 1.2);
+                _eventManager.triggerPowerUpEvent('UNDO', Icons.undo_rounded, Toon.nebulaCyan, AppAssets.undo);
                 setState(() {
                   _gameOverPending = false;
                   _gameOverShown = false;
@@ -943,6 +890,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 if (storage.getShuffleCount() <= 0) return;
                 controller.useShuffle();
                 _audio.play(Sfx.booster);
+                _eventManager.triggerPowerUpEvent('SHUFFLE', Icons.shuffle_rounded, Toon.nebulaViolet, AppAssets.shuffle);
                 await storage.setShuffleCount((storage.getShuffleCount() - 1).clamp(0, 999));
                 if (mounted) {
                   _setBoosterMode(_BoosterMode.none);

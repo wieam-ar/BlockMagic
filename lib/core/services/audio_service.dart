@@ -7,14 +7,13 @@ import 'package:blockmagic/core/services/storage_service.dart';
 /// All sound effects used by the game. Files live in assets/sounds/.
 enum Sfx { tap, pick, place, invalid, clear, combo, win, gameOver, booster, coin }
 
-/// Low-latency SFX pool + looping background music.
-/// Every call fails silently, so a missing file never crashes the game.
+/// Efficient, non-blocking SFX pool + looping background music.
+/// Every call fails silently and quickly, so hardware audio codec issues never freeze the game.
 class AudioService {
   AudioService(this._storage);
 
   final StorageService _storage;
 
-  static const int _poolSize = 8;
   static const String _musicFile = 'sounds/music.wav';
   static const Map<Sfx, String> _files = {
     Sfx.tap: 'sounds/tap.wav',
@@ -35,37 +34,28 @@ class AudioService {
   bool _musicStarted = false;
 
   Future<void> init() async {
-    try {
-      await AudioCache.instance.loadAll([..._files.values, _musicFile]);
-    } catch (e) {
-      debugPrint('Audio preload failed: $e');
-    }
-    for (var i = 0; i < _poolSize; i++) {
+    for (var i = 0; i < 4; i++) {
       final p = AudioPlayer();
-      try {
-        await p.setPlayerMode(PlayerMode.lowLatency);
-        await p.setReleaseMode(ReleaseMode.stop);
-      } catch (_) {}
       _pool.add(p);
     }
   }
 
-  /// Fire-and-forget sound effect. [rate] lets us pitch up combos.
+  /// Fire-and-forget sound effect with strict timeout to prevent UI thread lockups.
   void play(Sfx sfx, {double volume = 1.0, double rate = 1.0}) {
     if (!_storage.getSoundEnabled()) return;
     final file = _files[sfx];
     if (file == null || _pool.isEmpty) return;
+
     final player = _pool[_next];
     _next = (_next + 1) % _pool.length;
+
     unawaited(() async {
       try {
+        await player.stop().timeout(const Duration(milliseconds: 150), onTimeout: () {});
         await player.setVolume(volume.clamp(0.0, 1.0));
-        try {
-          await player.setPlaybackRate(rate);
-        } catch (_) {}
-        await player.play(AssetSource(file));
+        await player.play(AssetSource(file)).timeout(const Duration(milliseconds: 500), onTimeout: () {});
       } catch (e) {
-        debugPrint('SFX $sfx failed: $e');
+        debugPrint('SFX $sfx handled: $e');
       }
     }());
   }
@@ -75,7 +65,7 @@ class AudioService {
     try {
       await _music.setReleaseMode(ReleaseMode.loop);
       await _music.setVolume(0.3);
-      await _music.play(AssetSource(_musicFile));
+      await _music.play(AssetSource(_musicFile)).timeout(const Duration(milliseconds: 1500), onTimeout: () {});
       _musicStarted = true;
     } catch (e) {
       debugPrint('Music failed: $e');

@@ -2,11 +2,13 @@ class AppAssets {
   static const String images = 'assets/images';
 
   // Backgrounds & branding
-  static const String splashBg = '$images/splach.png';
-  static const String bg = '$images/bg.png';
+  static const String background = '$images/baground.png';
+  static const String splashBg = '$images/baground.png';
+  static const String bg = '$images/baground.png';
   static const String bgAlt1 = '$images/img.png';
-  static const String bgAlt2 = '$images/img_1.png';
   static const String bgAlt3 = '$images/img_2.png';
+  static const String caty = '$images/caty.png';
+  static const String mascot = '$images/caty.png';
   static const String logoFull = '$images/logo_full.png';
   static const String logoSymbol = '$images/logo_symbol.png';
   static const String appIcon = '$images/app_icon.png';
