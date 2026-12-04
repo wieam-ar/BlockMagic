@@ -118,7 +118,7 @@ class _GameEffectsOverlayState extends State<GameEffectsOverlay>
     );
 
     _mascotSlideAnim = Tween<Offset>(
-      begin: const Offset(-1.2, 0.5),
+      begin: const Offset(0, 1.4),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _mascotCtrl, curve: Curves.elasticOut));
 
@@ -321,7 +321,7 @@ class _GameEffectsOverlayState extends State<GameEffectsOverlay>
           if (event.showMascot)
             Positioned(
               left: 12,
-              bottom: 120,
+              bottom: 160 + MediaQuery.paddingOf(context).bottom,
               child: SlideTransition(
                 position: _mascotSlideAnim,
                 child: ToonBob(
@@ -332,13 +332,13 @@ class _GameEffectsOverlayState extends State<GameEffectsOverlay>
                     children: [
                       // 3D Cartoon Cat Mascot Illustration
                       Container(
-                        width: 90,
-                        height: 100,
+                        width: 120,
+                        height: 135,
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
                               color: event.color.withValues(alpha: 0.5),
-                              blurRadius: 16,
+                              blurRadius: 18,
                               offset: const Offset(0, 4),
                             ),
                           ],
@@ -359,35 +359,38 @@ class _GameEffectsOverlayState extends State<GameEffectsOverlay>
                       const SizedBox(width: 8),
 
                       // Mascot Speech Bubble Quote
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        constraints: const BoxConstraints(maxWidth: 210),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(20),
-                            topRight: Radius.circular(20),
-                            bottomRight: Radius.circular(20),
-                            bottomLeft: Radius.circular(4),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 18),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
                           ),
-                          border: Border.all(color: Toon.outline, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: toonDarken(event.color, 0.3),
-                              offset: const Offset(0, 4),
+                          constraints: const BoxConstraints(maxWidth: 230),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(20),
+                              topRight: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
+                              bottomLeft: Radius.circular(4),
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          _getMascotQuote(event),
-                          style: TextStyle(
-                            color: toonDarken(event.color, 0.5),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            height: 1.25,
+                            border: Border.all(color: Toon.outline, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: toonDarken(event.color, 0.3),
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            _getMascotQuote(event),
+                            style: TextStyle(
+                              color: toonDarken(event.color, 0.5),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              height: 1.25,
+                            ),
                           ),
                         ),
                       ),
