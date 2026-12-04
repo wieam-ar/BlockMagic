@@ -1,8 +1,12 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
-import 'package:blockmagic/core/constants/assets.dart';
+import 'package:flutter/services.dart';
 import 'package:blockmagic/core/widgets/toon_kit.dart';
 import 'package:blockmagic/features/home/screens/home_screen.dart';
 
+/// Onboarding = the three artworks shown exactly as designed, swipeable,
+/// with invisible tap zones placed over the baked-in "Skip" and CTA buttons.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -10,213 +14,181 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerProviderStateMixin {
+  // Artwork pixel size. Every Rect below is in this coordinate space, so the tap
+  // zones stay aligned with the drawn buttons on any screen size.
+  static const _imgW = 852.0;
+  static const _imgH = 1846.0;
 
-  final List<_OnboardSlide> _slides = const [
-    _OnboardSlide(
-      title: 'DRAG & PLACE',
-      subtitle: 'Pick colorful 3D shapes and place them on the board with smooth drag-and-drop controls.',
-      hero: AppAssets.blocksCluster,
-      icon: Icons.open_with_rounded,
-      color: Toon.nebulaCyan,
-      accents: [AppAssets.blockTPurple, AppAssets.blockSquareGreen, AppAssets.blockLine4Yellow],
+  static const _slides = <_Slide>[
+    _Slide(
+      asset: 'assets/images/onboarding_1.png',
+      skip: Rect.fromLTWH(631, 43, 184, 79),
+      cta: Rect.fromLTWH(158, 1543, 536, 104),
     ),
-    _OnboardSlide(
-      title: 'CLEAR LINES',
-      subtitle: 'Fill rows or columns to blast lines, build combos, and chase a new best score.',
-      hero: AppAssets.trophy,
-      icon: Icons.emoji_events_rounded,
-      color: Toon.gold,
-      accents: [AppAssets.star1, AppAssets.star2, AppAssets.star3],
+    _Slide(
+      asset: 'assets/images/onboarding_2.png',
+      skip: Rect.fromLTWH(612, 38, 202, 80),
+      cta: Rect.fromLTWH(176, 1585, 500, 115),
     ),
-    _OnboardSlide(
-      title: 'USE BOOSTERS',
-      subtitle: 'Hammer, Bomb, Shuffle, and Undo help you escape tight spots and keep the run alive.',
-      hero: AppAssets.chest,
-      icon: Icons.bolt_rounded,
-      color: Toon.nebulaMagenta,
-      accents: [AppAssets.hammer, AppAssets.bomb, AppAssets.shuffle, AppAssets.undo],
+    _Slide(
+      asset: 'assets/images/onboarding_3.png',
+      skip: Rect.fromLTWH(617, 31, 199, 77),
+      cta: Rect.fromLTWH(165, 1627, 525, 125),
     ),
   ];
 
+  final PageController _controller = PageController();
+  late final AnimationController _pulse;
+  int _page = 0;
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Decode all pages up front so swiping never shows a blank frame.
+    for (final s in _slides) {
+      precacheImage(AssetImage(s.asset), context);
+    }
+  }
+
   @override
   void dispose() {
-    _pageController.dispose();
+    _controller.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
-  void _finishOnboarding() {
+  void _finish() {
+    if (_leaving) return;
+    _leaving = true;
     Navigator.pushReplacement(context, toonRoute(const HomeScreen()));
+  }
+
+  void _next() {
+    if (_page >= _slides.length - 1) {
+      _finish();
+    } else {
+      _controller.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
+    }
+  }
+
+  Widget _page_(int i) {
+    final s = _slides[i];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Blurred copy fills any leftover space on unusual screen ratios.
+        RepaintBoundary(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: Image.asset(s.asset, fit: BoxFit.cover),
+          ),
+        ),
+        FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: _imgW,
+            height: _imgH,
+            child: Stack(
+              children: [
+                Positioned.fill(child: Image.asset(s.asset, fit: BoxFit.fill)),
+                _TapZone(rect: s.skip, label: 'Skip', onTap: _finish),
+                _TapZone(
+                  rect: s.cta,
+                  label: i == _slides.length - 1 ? 'Get started' : 'Next',
+                  onTap: _next,
+                  pulse: _pulse,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLast = _currentPage == _slides.length - 1;
-    final accent = _slides[_currentPage].color;
     return Scaffold(
-      body: ToonBackground(
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
-                        child: Row(
-                          children: [
-                            Image.asset(AppAssets.logoSymbol, height: 38, errorBuilder: (_, _, _) => const SizedBox()),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: _finishOnboarding,
-                              child: const StrokeText('SKIP', size: 14, stroke: Toon.outline, strokeWidth: 4, letterSpacing: 1.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 400,
-                        child: PageView.builder(
-                          controller: _pageController,
-                          itemCount: _slides.length,
-                          onPageChanged: (i) => setState(() => _currentPage = i),
-                          itemBuilder: (context, index) {
-                            final slide = _slides[index];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 22),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    height: 170,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        SunBurst(size: 260, color: slide.color),
-                                        PopIn(
-                                          duration: const Duration(milliseconds: 800),
-                                          child: ToonBob(
-                                            amplitude: 6,
-                                            child: ToonMedallion(
-                                              color: slide.color,
-                                              icon: slide.icon,
-                                              asset: slide.hero,
-                                              size: 132,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      for (int i = 0; i < slide.accents.length; i++)
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                                          child: PopIn(
-                                            delay: Duration(milliseconds: 500 + i * 140),
-                                            from: const Offset(0, 30),
-                                            child: Container(
-                                              padding: const EdgeInsets.all(7),
-                                              decoration: BoxDecoration(
-                                                borderRadius: BorderRadius.circular(18),
-                                                gradient: const LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  colors: [Colors.white, Color(0xFFF1EAFF)],
-                                                ),
-                                                border: Border.all(color: toonDarken(slide.color, .3), width: 2.5),
-                                                boxShadow: [BoxShadow(color: toonDarken(slide.color, .3), offset: const Offset(0, 4))],
-                                              ),
-                                              child: Image.asset(slide.accents[i],
-                                                  width: 34,
-                                                  height: 34,
-                                                  fit: BoxFit.contain,
-                                                  errorBuilder: (_, _, _) => const SizedBox(width: 34, height: 34)),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  AnimatedToonTitle(slide.title, size: 30, stroke: slide.color),
-                                  const SizedBox(height: 10),
-                                  PopIn(
-                                    delay: const Duration(milliseconds: 600),
-                                    from: const Offset(0, 40),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 420),
-                                      child: ToonPanel(
-                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                        radius: 20,
-                                        child: Text(
-                                          slide.subtitle,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(fontSize: 14, height: 1.45, color: Toon.ink, fontWeight: FontWeight.w700),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(_slides.length, (i) {
-                          final active = i == _currentPage;
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: active ? 34 : 12,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              gradient: active ? LinearGradient(colors: [toonLighten(accent, .12), accent]) : null,
-                              color: active ? null : Colors.white.withValues(alpha: .3),
-                              border: Border.all(color: Toon.outline, width: 2.5),
-                              boxShadow: active ? [BoxShadow(color: toonDarken(accent, .3), offset: const Offset(0, 2))] : null,
-                            ),
-                          );
-                        }),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 18, 28, 16),
-                        child: ToonButton(
-                          label: isLast ? 'START PLAYING' : 'NEXT',
-                          icon: isLast ? Icons.play_arrow_rounded : Icons.arrow_forward_rounded,
-                          colors: isLast
-                              ? const [Color(0xFFFFD94D), Toon.orange]
-                              : const [Color(0xFF7AA8FF), Color(0xFF5A3BE0)],
-                          pulse: isLast,
-                          onTap: () {
-                            if (!isLast) {
-                              _pageController.nextPage(
-                                duration: const Duration(milliseconds: 400),
-                                curve: Curves.easeOutCubic,
-                              );
-                            } else {
-                              _finishOnboarding();
-                            }
-                          },
-                        ),
-                      ),
-                    ],
+      backgroundColor: const Color(0xFF140B45),
+      body: PageView.builder(
+        controller: _controller,
+        itemCount: _slides.length,
+        onPageChanged: (i) {
+          HapticFeedback.selectionClick();
+          setState(() => _page = i);
+        },
+        itemBuilder: (_, i) => _page_(i),
+      ),
+    );
+  }
+}
+
+/// Invisible button over the artwork: press feedback + a soft pulsing glow.
+class _TapZone extends StatefulWidget {
+  final Rect rect;
+  final String label;
+  final VoidCallback onTap;
+  final Animation<double>? pulse;
+  const _TapZone({required this.rect, required this.label, required this.onTap, this.pulse});
+
+  @override
+  State<_TapZone> createState() => _TapZoneState();
+}
+
+class _TapZoneState extends State<_TapZone> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.rect;
+    final radius = BorderRadius.circular(r.height / 2);
+    return Positioned(
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            widget.onTap();
+          },
+          child: AnimatedBuilder(
+            animation: widget.pulse ?? const AlwaysStoppedAnimation(0.0),
+            builder: (_, _) {
+              final p = widget.pulse?.value ?? 0.0;
+              return AnimatedScale(
+                scale: _down ? .96 : 1,
+                duration: const Duration(milliseconds: 90),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    color: Colors.white.withValues(alpha: _down ? .22 : 0),
+                    border: widget.pulse == null
+                        ? null
+                        : Border.all(color: Colors.white.withValues(alpha: .10 + .30 * p), width: 3),
+                    boxShadow: widget.pulse == null
+                        ? null
+                        : [BoxShadow(color: Colors.white.withValues(alpha: .22 * p), blurRadius: 26, spreadRadius: 3 * p)],
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -224,19 +196,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _OnboardSlide {
-  final String title;
-  final String subtitle;
-  final String hero;
-  final IconData icon;
-  final Color color;
-  final List<String> accents;
-  const _OnboardSlide({
-    required this.title,
-    required this.subtitle,
-    required this.hero,
-    required this.icon,
-    required this.color,
-    required this.accents,
-  });
+class _Slide {
+  final String asset;
+  final Rect skip;
+  final Rect cta;
+  const _Slide({required this.asset, required this.skip, required this.cta});
 }
