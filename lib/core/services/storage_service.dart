@@ -74,6 +74,15 @@ class StorageService {
     }
   }
 
+  // Level Stars
+  int getLevelStars(int level) => _prefs?.getInt('level_stars_$level') ?? 0;
+  Future<void> setLevelStars(int level, int stars) async {
+    final current = getLevelStars(level);
+    if (stars > current) {
+      await _prefs?.setInt('level_stars_$level', stars);
+    }
+  }
+
   // Reset Progress
   Future<void> resetProgress() async {
     await _prefs?.clear();

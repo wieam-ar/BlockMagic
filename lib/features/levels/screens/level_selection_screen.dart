@@ -182,15 +182,30 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> with Single
                         isUnlocked: i + 1 <= unlocked,
                         isCompleted: i + 1 < unlocked,
                         isCurrent: i + 1 == unlocked,
-                        onTap: () => Navigator.push(
-                          context,
-                          toonRoute(
-                            ChangeNotifierProvider(
-                              create: (_) => GameController(storageService: storage, gridSize: 6),
-                              child: GameScreen(modeName: 'Level ${i + 1}'),
-                            ),
-                          ),
-                        ),
+                        onTap: () async {
+                          var next = i + 1;
+                          while (mounted) {
+                            final result = await Navigator.push(
+                              context,
+                              toonRoute(
+                                ChangeNotifierProvider(
+                                  create: (_) => GameController(storageService: storage, gridSize: 6),
+                                  child: GameScreen(
+                                    modeName: 'Level $next',
+                                    levelNumber: next,
+                                  ),
+                                ),
+                              ),
+                            );
+                            if (!mounted) return;
+                            setState(() {});
+                            if (result == 'next' && next < _levels) {
+                              next = next + 1;
+                              continue;
+                            }
+                            break;
+                          }
+                        },
                       ),
                     ),
                   ),
@@ -511,9 +526,10 @@ class _LevelNodeState extends State<_LevelNode> with SingleTickerProviderStateMi
 
   @override
   Widget build(BuildContext context) {
+    final storage = Provider.of<StorageService>(context);
     final s = widget.size;
     final locked = !widget.isUnlocked;
-    final earned = widget.isCompleted ? 3 : (widget.isCurrent ? 1 : 0);
+    final earned = storage.getLevelStars(widget.levelNum);
 
     final top = locked ? const Color(0xFF6A6FD8) : (widget.isCurrent ? const Color(0xFFFFE066) : const Color(0xFFFFD84D));
     final bottom = locked ? const Color(0xFF3B3F9E) : const Color(0xFFFFA800);

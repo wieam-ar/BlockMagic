@@ -188,50 +188,20 @@ class GameEventManager extends ChangeNotifier {
       return;
     }
 
-    // 6. Super combo x4 / x5 (no mascot, stronger FX).
-    if (res.combo >= 4) {
+    // 6. Combos >= 2 (Caty pops up with "Bravo, you got a combo!")
+    if (res.combo >= 2) {
       triggerEvent(GameEvent(
-        id: _newId('super'),
+        id: _newId('combo'),
         type: GameEventType.combo,
-        title: 'SUPER COMBO x${res.combo}!',
-        subtitle: 'Keep the momentum going!',
+        title: 'COMBO x${res.combo}!',
+        subtitle: 'Bravo, you got a combo!',
         icon: Icons.local_fire_department_rounded,
         asset: AppAssets.blocksCluster,
-        color: Toon.pink,
-        priority: 6,
-        intensity: 1.9,
-        scoreGained: res.gained,
-      ));
-      return;
-    }
-
-    // 7. Combo x3 – bigger, purple particles.
-    if (res.combo == 3) {
-      triggerEvent(GameEvent(
-        id: _newId('combo3'),
-        type: GameEventType.combo,
-        title: 'COMBO x3!',
-        subtitle: 'You are on fire!',
-        icon: Icons.local_fire_department_rounded,
-        color: Toon.purple,
+        color: res.combo >= 4 ? Toon.pink : Toon.orange,
         priority: 5,
-        intensity: 1.5,
-        scoreGained: res.gained,
-      ));
-      return;
-    }
-
-    // 8. Combo x2 – small glowing pop.
-    if (res.combo == 2) {
-      triggerEvent(GameEvent(
-        id: _newId('combo2'),
-        type: GameEventType.combo,
-        title: 'COMBO x2!',
-        subtitle: 'Back-to-back line clears!',
-        icon: Icons.local_fire_department_rounded,
-        color: Toon.orange,
-        priority: 4,
-        intensity: 1.2,
+        showMascot: true,
+        mascotMood: MascotMood.happy,
+        intensity: 1.3,
         scoreGained: res.gained,
       ));
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -80,7 +81,8 @@ class _BurstPainter extends CustomPainter {
 
 class GameScreen extends StatefulWidget {
   final String modeName;
-  const GameScreen({super.key, required this.modeName});
+  final int? levelNumber;
+  const GameScreen({super.key, required this.modeName, this.levelNumber});
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -91,6 +93,19 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   static const double _lift = 84; // how far the dragged piece floats above the finger
 
   _BoosterMode _boosterMode = _BoosterMode.none;
+
+  // Level mode
+  Timer? _levelTimer;
+  int _timeLeft = 0;
+  int _levelStars = 0;
+  bool _levelCompleted = false;
+  bool _levelFailed = false;
+  bool get _isLevelMode => widget.levelNumber != null;
+
+  int get _levelTarget1 => 120 + ((widget.levelNumber ?? 1) - 1) * 40;
+  int get _levelTarget2 => (_levelTarget1 * 2.1).round();
+  int get _levelTarget3 => (_levelTarget1 * 3.5).round();
+  int get _levelDuration => 120;
 
   // First-run tutorial + event bubbles
   static const String _tutorialId = 'game_v1';
@@ -143,6 +158,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _startBest = context.read<GameController>().bestScore;
     _eventManager.init(_startBest);
+    _initLevelMode();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeStartTutorial());
   }
 
@@ -201,6 +217,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _levelTimer?.cancel();
     _popCtrl.dispose();
     _clearCtrl.dispose();
     _shakeCtrl.dispose();
@@ -321,7 +338,124 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _floatCtrl.forward(from: 0);
   }
 
+  void _initLevelMode() {
+    if (!_isLevelMode) return;
+    _timeLeft = _levelDuration;
+    _levelStars = 0;
+    _levelCompleted = false;
+    _levelFailed = false;
+    _startLevelTimer();
+  }
+
+  void _startLevelTimer() {
+    _levelTimer?.cancel();
+    if (!_isLevelMode || _levelCompleted || _levelFailed) return;
+    _levelTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_levelCompleted || _levelFailed || _gameOverShown) {
+        t.cancel();
+        return;
+      }
+      if (_timeLeft <= 1) {
+        setState(() => _timeLeft = 0);
+        t.cancel();
+        _onLevelTimerEnd();
+      } else {
+        setState(() => _timeLeft--);
+      }
+    });
+  }
+
+  void _pauseLevelTimer() {
+    _levelTimer?.cancel();
+    _levelTimer = null;
+  }
+
+  void _resumeLevelTimer() {
+    if (!_isLevelMode || _levelCompleted || _levelFailed || _timeLeft <= 0) return;
+    if (_levelTimer != null) return; // already running (e.g. restarted from pause dialog)
+    _startLevelTimer();
+  }
+
+  int _starsForScore(int score) {
+    if (score >= _levelTarget3) return 3;
+    if (score >= _levelTarget2) return 2;
+    if (score >= _levelTarget1) return 1;
+    return 0;
+  }
+
+  void _syncLevelProgress(GameController ctrl) {
+    if (!_isLevelMode || _levelCompleted || _levelFailed) return;
+    final stars = _starsForScore(ctrl.score);
+    if (stars != _levelStars) {
+      setState(() => _levelStars = stars);
+    }
+    if (_levelStars >= 3) {
+      _completeLevel();
+    }
+  }
+
+  Future<void> _completeLevel() async {
+    if (!_isLevelMode || _levelCompleted) return;
+    _levelCompleted = true; // guard re-entry
+    _levelTimer?.cancel();
+    final storage = context.read<StorageService>();
+    final level = widget.levelNumber!;
+    final stars = _levelStars.clamp(1, 3);
+    await storage.setLevelStars(level, stars);
+    await storage.setUnlockedLevel(level + 1);
+    if (!mounted) return;
+    setState(() {
+      _levelFailed = false;
+      _gameOverShown = false;
+    });
+    _audio.play(Sfx.win);
+    HapticsUtils.mediumImpact();
+  }
+
+  void _onLevelTimerEnd() {
+    if (!_isLevelMode || _levelCompleted) return;
+    final ctrl = context.read<GameController>();
+    final stars = _starsForScore(ctrl.score);
+    _levelStars = stars;
+    if (stars >= 1) {
+      _completeLevel();
+    } else {
+      setState(() {
+        _levelFailed = true;
+        _levelCompleted = false;
+      });
+      _audio.play(Sfx.gameOver);
+      HapticsUtils.heavyImpact();
+    }
+  }
+
+  String _formatTime(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
   void _afterAction(GameController ctrl) {
+    if (_isLevelMode) {
+      _syncLevelProgress(ctrl);
+      if (_levelCompleted || _levelFailed) return;
+      if (ctrl.gameOver) {
+        // Board locked: evaluate like timer end.
+        _levelTimer?.cancel();
+        final stars = _starsForScore(ctrl.score);
+        _levelStars = stars;
+        if (stars >= 1) {
+          _completeLevel();
+        } else {
+          setState(() => _levelFailed = true);
+          _audio.play(Sfx.gameOver);
+          HapticsUtils.heavyImpact();
+        }
+        return;
+      }
+      return;
+    }
     if (!ctrl.gameOver || _gameOverPending || _gameOverShown) return;
     _gameOverPending = true;
     final isBest = ctrl.score >= ctrl.bestScore && ctrl.score > 0;
@@ -386,6 +520,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     setState(() {
       _gameOverShown = false;
       _gameOverPending = false;
+      _levelCompleted = false;
+      _levelFailed = false;
+      _levelStars = 0;
       _popKeys = {};
       _clearing = {};
       _floatText = '';
@@ -393,6 +530,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _eventManager.reset();
     _setBoosterMode(_BoosterMode.none);
     ctrl.initGame();
+    _initLevelMode();
     _audio.play(Sfx.pick);
   }
 
@@ -445,7 +583,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
             Positioned.fill(child: GameEffectsOverlay(eventManager: _eventManager)),
-            if (gameController.gameOver && _gameOverShown) GameOverScreen(onRetry: _restart),
+            if (gameController.gameOver && _gameOverShown && !_isLevelMode) GameOverScreen(onRetry: _restart),
+            if (_isLevelMode && _levelFailed) _buildLevelFailOverlay(),
+            if (_isLevelMode && _levelCompleted) _buildLevelWinOverlay(gameController),
             if (_showCoach) Positioned.fill(child: CoachOverlay(steps: _coachSteps(), onDone: _finishCoach)),
           ],
         ),
@@ -501,6 +641,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 fit: BoxFit.scaleDown,
                 child: ToonCounter(value: controller.score, size: 30, stroke: Toon.outline),
               ),
+              if (_isLevelMode) ...[
+                const SizedBox(height: 2),
+                _buildLevelStatus(),
+              ],
             ],
           ),
         ),
@@ -509,6 +653,36 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           color: Toon.orange,
           onTap: () => _showPauseDialog(context, controller),
         ),
+      ],
+    );
+  }
+
+  Widget _buildLevelStatus() {
+    final warn = _timeLeft <= 10;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.timer_rounded, size: 16, color: warn ? Toon.red : Colors.white),
+        const SizedBox(width: 4),
+        StrokeText(
+          _formatTime(_timeLeft),
+          size: 14,
+          color: warn ? Toon.red : Colors.white,
+          stroke: Toon.outline,
+          strokeWidth: 4,
+        ),
+        const SizedBox(width: 10),
+        for (int i = 1; i <= 3; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: Icon(
+              Icons.star_rounded,
+              size: 18,
+              color: _levelStars >= i ? Toon.gold : Colors.white.withValues(alpha: .28),
+              shadows: const [Shadow(color: Toon.outline, offset: Offset(0, 1))],
+            ),
+          ),
       ],
     );
   }
@@ -1167,10 +1341,179 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
+  Widget _buildLevelFailOverlay() {
+    return Positioned.fill(
+      child: Container(
+        color: Toon.space0.withValues(alpha: .84),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ToonPanel(
+                    radius: 30,
+                    padding: const EdgeInsets.fromLTRB(20, 46, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 8),
+                        const StrokeText('TIME UP!', size: 30, stroke: Toon.outline, strokeWidth: 8, color: Toon.red),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'No stars this time.\nTry again to unlock the next level.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Toon.creamBorder, fontSize: 14, fontWeight: FontWeight.w700, height: 1.3),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (int i = 1; i <= 3; i++)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.star_rounded, size: 40,
+                                    color: Colors.white.withValues(alpha: .22),
+                                    shadows: const [Shadow(color: Toon.outline, offset: Offset(0, 2))]),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        ToonButton(
+                          label: 'RETRY',
+                          icon: Icons.refresh_rounded,
+                          pulse: true,
+                          onTap: _restart,
+                        ),
+                        const SizedBox(height: 12),
+                        ToonButton(
+                          label: 'LEVELS',
+                          icon: Icons.grid_view_rounded,
+                          colors: const [Color(0xFF7AA8FF), Color(0xFF4A3BD8)],
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Positioned(
+                    top: -32,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: ToonRibbon(text: 'LEVEL FAILED', width: 240, size: 24)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLevelWinOverlay(GameController controller) {
+    final level = widget.levelNumber!;
+    final stars = _levelStars.clamp(1, 3);
+    final hasNext = level < 15;
+    return Positioned.fill(
+      child: Container(
+        color: Toon.space0.withValues(alpha: .84),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ToonPanel(
+                    radius: 30,
+                    borderColor: Toon.gold.withValues(alpha: .9),
+                    padding: const EdgeInsets.fromLTRB(20, 46, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 8),
+                        StrokeText('LEVEL $level', size: 18, stroke: Toon.outline, strokeWidth: 5, letterSpacing: 1.2),
+                        const SizedBox(height: 6),
+                        const StrokeText('COMPLETED!', size: 30, stroke: Toon.outline, strokeWidth: 8, color: Toon.gold),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (int i = 1; i <= 3; i++)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0, end: 1),
+                                  duration: Duration(milliseconds: 300 + i * 120),
+                                  curve: Curves.elasticOut,
+                                  builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                                  child: Icon(
+                                    Icons.star_rounded,
+                                    size: i == 2 ? 54 : 44,
+                                    color: stars >= i ? Toon.gold : Colors.white.withValues(alpha: .22),
+                                    shadows: const [Shadow(color: Toon.outline, offset: Offset(0, 3))],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        StrokeText('SCORE ${controller.score}', size: 16, stroke: Toon.outline, strokeWidth: 4),
+                        const SizedBox(height: 20),
+                        if (hasNext)
+                          ToonButton(
+                            label: 'NEXT LEVEL',
+                            icon: Icons.arrow_forward_rounded,
+                            pulse: true,
+                            onTap: () => Navigator.pop(context, 'next'),
+                          )
+                        else
+                          ToonButton(
+                            label: 'YOU WIN!',
+                            icon: Icons.emoji_events_rounded,
+                            pulse: true,
+                            onTap: () => Navigator.pop(context),
+                          ),
+                        const SizedBox(height: 12),
+                        ToonButton(
+                          label: 'RETRY',
+                          icon: Icons.refresh_rounded,
+                          colors: const [Color(0xFFFFC14D), Toon.orange],
+                          onTap: _restart,
+                        ),
+                        const SizedBox(height: 12),
+                        ToonButton(
+                          label: 'LEVELS',
+                          icon: Icons.grid_view_rounded,
+                          colors: const [Color(0xFF7AA8FF), Color(0xFF4A3BD8)],
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Positioned(
+                    top: -32,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: ToonRibbon(text: 'LEVEL COMPLETE', width: 250, size: 22)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   // ───────────────────────── pause ─────────────────────────
 
-  void _showPauseDialog(BuildContext context, GameController controller) {
-    showGeneralDialog(
+  Future<void> _showPauseDialog(BuildContext context, GameController controller) async {
+    _pauseLevelTimer();
+    await showGeneralDialog(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Pause',
@@ -1253,5 +1596,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         ),
       ),
     );
+    if (mounted) _resumeLevelTimer();
   }
 }
