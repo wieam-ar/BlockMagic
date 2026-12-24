@@ -1,14 +1,14 @@
-# 🧩✨ Block Magic — Cosmic Block Puzzle Adventure!
+# 🧩✨ BlockNova — Cosmic Block Puzzle Adventure!
 
-**Block Magic (Block Nova)** is a vibrant, cosmic-themed block puzzle game built with Flutter. Drag, drop, and blast blocks across a glowing board, build combos, unlock levels, and chase the highest score in a fun, polished arcade experience. 🌌🚀
+**BlockNova** is a vibrant, cosmic-themed block puzzle game built with Flutter. Drag, drop, and blast blocks across a glowing board, build combos, unlock levels, and chase the highest score in a fun, polished arcade experience. 🌌🚀
 
-With chunky toon visuals, satisfying effects, boosters, and a level progression system, **Block Magic** turns classic block-puzzle gameplay into a colorful space adventure.
+With chunky toon visuals, satisfying effects, boosters, and a level progression system, **BlockNova** turns classic block-puzzle gameplay into a colorful space adventure.
 
 ---
 
-## ✨ About Block Magic
+## ✨ About BlockNova
 
-**Block Magic** is a modern **Flutter puzzle game** designed with a playful cosmic UI, smooth animations, and satisfying gameplay feedback.
+**BlockNova** is a modern **Flutter puzzle game** designed with a playful cosmic UI, smooth animations, and satisfying gameplay feedback.
 
 It combines relaxing puzzle mechanics with progression and challenge through:
 
@@ -90,7 +90,7 @@ Everything is crafted to feel **fun, responsive, colorful, and easy to pick up**
 
 ## 🛠 Tech & Architecture
 
-Block Magic is built using **modern Flutter & Dart practices** for smooth gameplay and a responsive UI.
+BlockNova is built using **modern Flutter & Dart practices** for smooth gameplay and a responsive UI.
 
 ### 🧠 Tech Stack
 
@@ -175,4 +175,4 @@ lib/
 ## 📄 Credits
 
 Designed & developed as a fun cosmic block puzzle experience with Flutter.  
-**Block Magic / Block Nova** — place blocks, clear lines, chase combos, and master every level. 🧩🌟
+**BlockNova** — place blocks, clear lines, chase combos, and master every level. 🧩🌟

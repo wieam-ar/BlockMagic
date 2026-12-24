@@ -1,4 +1,4 @@
-package com.example.blockmagic
+package com.wiamdev.blocknova
 
 import io.flutter.embedding.android.FlutterActivity
 
